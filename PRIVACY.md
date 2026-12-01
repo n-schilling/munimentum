@@ -24,7 +24,9 @@ point elsewhere — all paths are shown in *Settings*. While the app runs, an
 `instance.json` in the profile's folder names the port it answers on, so a
 citation an MCP client quotes can link into it; quitting removes it. Every archive is
 a profile folder of its own below that one, with its own token, exports and
-index; nothing crosses between profiles, and the only things outside them are
+index, and a small `account.json` naming the mailbox it belongs to – its
+address and Microsoft's ids for it – so that a key or sign-in of another
+mailbox is refused there; nothing crosses between profiles, and the only things outside them are
 a small file naming the one opened last, the start-up log, and what the update
 check remembers of GitHub's last answer so it need not ask again. Each
 export's bookkeeping — change tokens, inventories, for Teams the message texts

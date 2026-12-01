@@ -3,7 +3,7 @@ openapi: 3.2.0
 $self: /api/v1/openapi
 info:
   title: Munimentum HTTP API
-  version: 16.0.0
+  version: 16.1.0
   license: { name: Apache-2.0, identifier: Apache-2.0 }
   contact: { name: Munimentum on GitHub, url: https://github.com/n-schilling/munimentum }
   description: |
@@ -4839,7 +4839,9 @@ paths:
         all; it replaces whatever was there. It is stored in the profile's
         folder, readable only by this user. The answer says what the key is
         good for – and refuses one that is already expired or too short to
-        be one.
+        be one, and one of another mailbox than the profile's
+        (`GET /api/v1/access/account`). The first key that names an
+        account binds a profile bound to nobody.
       requestBody:
         required: true
         content:
@@ -4864,8 +4866,69 @@ paths:
           content:
             application/problem+json:
               $ref: "#/components/mediaTypes/Problem"
+        "409":
+          description: The key belongs to another mailbox than the one the profile is bound to (srv.account.other, naming both); it is not stored.
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
         "405": { $ref: "#/components/responses/MethodNotAllowed" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/access/account:
+    get:
+      tags: [App, GET]
+      operationId: v1GetBoundAccount
+      summary: The mailbox this profile is bound to
+      description: |
+        A profile keeps one mailbox. The first key or sign-in that names
+        an account binds the profile to it – by the directory's and the
+        person's ids, the address for display; from then on a key, a
+        sign-in or a run of another account is refused (srv.account.other).
+        A profile from before the binding takes the account its access
+        names at the next start. `account` is null while the profile is
+        bound to nobody.
+      responses:
+        "200":
+          description: The binding, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account]
+                properties:
+                  account:
+                    oneOf:
+                      - type: object
+                        properties:
+                          address: { type: [string, "null"], description: "The account's address as its key or sign-in named it." }
+                          since: { type: string, format: date-time, description: "When the profile was bound." }
+                      - { type: "null" }
+              example:
+                account:
+                  address: alice.beispiel@nordwind.example
+                  since: "2026-12-01T09:00:00Z"
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    delete:
+      tags: [App, DELETE]
+      operationId: v1ReleaseBoundAccount
+      summary: Release the binding to a mailbox
+      description: |
+        The keeper's deliberate act, for a profile that is to hold another
+        mailbox from now on: the next key or sign-in binds it anew. The
+        archive on disk stays as it is.
+      responses:
+        "204":
+          description: Released; no body.
+        "404":
+          description: The profile is bound to no mailbox (srv.account.none).
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "500": { $ref: "#/components/responses/ServerError" }
 
@@ -4901,7 +4964,9 @@ paths:
       description: |
         Starts the device-code flow: the answer carries the code and the
         URL to enter it at. Afterwards the app keeps permission to issue
-        itself new keys; it never sees a password.
+        itself new keys; it never sees a password. A sign-in of another
+        account than the profile is bound to is not kept: the device
+        code's state then carries `refused`.
       responses:
         "200":
           description: The device code, and where to enter it.
@@ -5454,6 +5519,12 @@ components:
         code: { type: string, description: "The code to type." }
         url: { type: string, format: uri, description: "Where to type it – microsoft.com/devicelogin unless Microsoft names another." }
         expires_in: { type: integer, description: "Seconds the code is good for." }
+        refused:
+          type: object
+          description: The finished sign-in was of another account than the profile is bound to, and was not kept.
+          properties:
+            bound: { type: string, description: "The profile's account." }
+            given: { type: string, description: "The account that signed in." }
     Root:
       type: string
       description: The export folder an item's file lives in – input for /api/v1/files/content.

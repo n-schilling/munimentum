@@ -299,8 +299,12 @@ def profil_pfade(name):
 
 
 def profil_konto(heim):
-    """Whose archive: the account of the pasted key, else of the sign-in
-    – the one thing that tells two profiles apart on the chooser."""
+    """Whose archive: the account the profile is bound to, else the pasted
+    key's, else the sign-in's – the one thing that tells two profiles apart
+    on the chooser."""
+    bound = auth.bound_address(heim)
+    if bound:
+        return bound
     token = read_token(heim / "gx_token.txt")
     if token:
         try:
@@ -2357,6 +2361,57 @@ class App:
             "device": dict(laeuft) if laeuft else None,
         }
 
+    # -- Whose mailbox this profile holds (auth.bound_account) ---------------
+    def access_identity(self):
+        """Who the way of access in use is: the pasted key's account, or
+        the sign-in's. None when it names nobody."""
+        if self.auth_modus() == "login":
+            return auth.cache_identity()
+        return auth.identity(auth.token_claims(read_token()))
+
+    def account_refusal(self, ident, bind=True):
+        """None when `ident` may serve this profile – a profile bound to
+        nobody is bound to it here, unless `bind` is off (an expired key
+        proves nothing) – else the refusal, naming both."""
+        if not ident:
+            return None
+        bound = auth.bound_account(HEIM)
+        if bound is None:
+            if not bind:
+                return None
+            auth.bind_account(HEIM, ident)
+            self.jobs.logk("srv.account.bound", "ok", account=ident.get("account") or "")
+            return None
+        if not auth.same_account(bound, ident):
+            return self._refusal_of(bound, ident)
+        if bind and ident.get("account") and ident.get("account") != bound.get("account"):
+            # The same person under a new address: the binding names it.
+            auth.bind_account(HEIM, {**bound, "account": ident["account"]}, since=bound.get("since"))
+        return None
+
+    @staticmethod
+    def _refusal_of(bound, ident):
+        return {"k": "srv.account.other",
+                "v": {"bound": bound.get("account") or "", "given": ident.get("account") or ""}}
+
+    def access_proven(self):
+        """May the access in use bind the profile? A sign-in may; a key only
+        while it is valid – an expired one proves nothing."""
+        return self.auth_modus() == "login" or token_status(read_token())["valid"]
+
+    def account_at_start(self):
+        """At start: a profile from before the binding takes the account
+        its access names – a key only while it is valid, an expired one
+        proves nothing; one whose access names another says so."""
+        refusal = self.account_refusal(self.access_identity(), bind=self.access_proven())
+        if refusal:
+            self.jobs.logk(refusal["k"], "warn", **refusal["v"])
+
+    def access_account(self):
+        """What the access card shows of the binding."""
+        bound = auth.bound_account(HEIM)
+        return {"account": bound and {"address": bound.get("account"), "since": bound.get("since")}}
+
     def access_session(self):
         """The sign-in's state as the access card shows it – asked by the
         page only while that card is drawn in login mode."""
@@ -2447,6 +2502,12 @@ class App:
         # then unnecessary, and its absence must not prevent a run.
         if braucht_zugang and not token and self.auth_modus() != "login":
             return False, {"k": "srv.notoken", "v": {}}
+        # A key or a sign-in of another mailbox must not write into this
+        # profile's archive – nor take what this one holds for gone.
+        if braucht_zugang:
+            refusal = self.account_refusal(self.access_identity(), bind=self.access_proven())
+            if refusal:
+                return False, refusal
         if angefragt["index"] and not embeddings:
             self.jobs.logk("srv.lexical.choice" if gewaehlt
                            else "srv.lexical.noollama", "warn")
@@ -2552,7 +2613,7 @@ class App:
                            if c in SCOPE_FOR} | {"User.Read"})})
         klient, mandant = self.auth_ziel()
         try:
-            vorgang = auth.DeviceLogin(scopes, client=klient, mandant=mandant)
+            vorgang = auth.DeviceLogin(scopes, client=klient, mandant=mandant, home=HEIM)
             daten = vorgang.start()
         except Exception as e:                      # noqa: BLE001
             self.jobs.logk("srv.login.failed", "err", detail=f"{type(e).__name__}: {e}")
@@ -2562,6 +2623,16 @@ class App:
 
         def warten():
             ok, meldung = vorgang.warten()
+            # Another mailbox than the profile's: its sign-in was not kept
+            # (warten held it before saving); a profile bound to nobody is
+            # bound to this one here.
+            refusal = (self._refusal_of(vorgang.bound, vorgang.identity) if vorgang.refused()
+                       else self.account_refusal(vorgang.identity) if ok else None)
+            if refusal:
+                self.device_login = {**self.device_login, "done": True, "ok": False,
+                                     "error": None, "refused": refusal["v"]}
+                self.jobs.logk(refusal["k"], "err", **refusal["v"])
+                return
             self.device_login = {**self.device_login, "done": True, "ok": ok,
                                  "error": None if ok else meldung}
             if ok:
@@ -2740,6 +2811,8 @@ ROUTEN_V1 = (
     ("GET", "/api/v1/access/session", api_app.session_state),
     ("POST", "/api/v1/access/session", api_app.anmelden),
     ("DELETE", "/api/v1/access/session", api_app.abmelden),
+    ("GET", "/api/v1/access/account", api_app.access_account),
+    ("DELETE", "/api/v1/access/account", api_app.access_account_release),
     ("DELETE", "/api/v1/access/notice", api_app.hinweis_weg),
     ("GET", "/api/v1/profiles", api_app.profile),
     ("POST", "/api/v1/profiles", api_app.profil_anlegen),
@@ -3713,6 +3786,7 @@ def serve(app, port, open_browser=True, host="127.0.0.1", fixed=False):
     # Files staged for an upload nobody made: gone once a day old.
     uploads.sweep(HEIM)
     app.log_token_state()
+    app.account_at_start()
     if _UMZUG.get("bewegt"):
         app.jobs.logk("srv.layout.moved", "info", path=_UMZUG["nach"])
     elif _UMZUG.get("fehler"):

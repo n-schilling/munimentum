@@ -173,15 +173,15 @@ help you install it; *Settings › AI* turns it off for good.
 ## Where the data goes
 
 The app folder is fixed — macOS `~/Library/Application Support/Munimentum`,
-Windows `%LOCALAPPDATA%\Munimentum`, Linux `~/.local/share/Munimentum` —
-and holds one **profile** per archive under `profiles/`: its settings,
-access token and run history, and below it the **data folder** (all
-exports) and the **index folder** (keep it on a fast disk), each able to
-point elsewhere in *Settings*. Changing a path moves nothing: **Munimentum
-never moves your data** — copy the folders yourself, then set the paths.
-More than one account means more than one profile, created from *Settings ›
-Profiles*; the app asks on start which to open, nothing crosses between
-them, and deleting the folders leaves nothing behind.
+Windows `%LOCALAPPDATA%\Munimentum`, Linux `~/.local/share/Munimentum` — and
+holds one **profile** per archive under `profiles/`: its settings, access token
+and run history, and below it the **data folder** (all exports) and the **index
+folder** (keep it on a fast disk), each able to point elsewhere in *Settings*.
+Changing a path moves nothing: **Munimentum never moves your data** — copy the
+folders yourself, then set the paths. More than one account means more than one
+profile, created from *Settings › Profiles*; the app asks on start which to
+open, each refuses another mailbox than its first until *Release binding*,
+nothing crosses between them, and deleting the folders leaves nothing behind.
 
 ## From source
 

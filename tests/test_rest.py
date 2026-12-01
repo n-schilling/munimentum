@@ -1235,11 +1235,11 @@ def test_the_correspondents_come_person_by_person_with_the_rule(server, monkeypa
     assert FakeCorrespondents.STATE["own_account"] == ""
     # By the way of access in use: a sign-in's account counts in login
     # mode only – and a key left on disk from before does not count there.
-    monkeypatch.setattr(a, "auth_status", lambda: {"account": "alice@nordwind.example"})
+    monkeypatch.setattr(app_mod.auth, "cache_identity", lambda: {"account": "alice@nordwind.example"})
     roh(port, "GET", "/api/v1/correspondents")
     assert FakeCorrespondents.STATE["own_account"] == ""
     a.cfg["auth_mode"] = "login"
-    monkeypatch.setattr(app_mod, "token_status", lambda *args, **kw: {"account": "old@example.com"})
+    monkeypatch.setattr(app_mod.auth, "token_claims", lambda token: {"upn": "old@example.com"})
     roh(port, "GET", "/api/v1/correspondents")
     assert FakeCorrespondents.STATE["own_account"] == "alice@nordwind.example"
     a.cfg["auth_mode"] = "token"

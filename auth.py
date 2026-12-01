@@ -203,14 +203,22 @@ class Login:
         if not res or "access_token" not in res:
             return False
         self.token = res["access_token"]
+        # The account the answer is for – a cache may hold more than one.
+        ident = identity(res.get("id_token_claims"))
         accs = self.app.get_accounts()
-        self.account = accs[0] if accs else self.account
+        match = [a for a in accs if ident and same_account(ident, account_identity(a) or {})]
+        self.account = match[0] if match else self.account or (accs[0] if accs else None)
         self._cache.sichern()
         return True
 
     def _still(self):
-        """Renew from the cache without bothering the user."""
-        for acc in ([self.account] if self.account else []) or self.app.get_accounts():
+        """Renew from the cache without bothering the user – only the
+        account the profile is bound to, when it is bound."""
+        accs = self.app.get_accounts()
+        bound = bound_account(self._cache.pfad.parent)
+        if bound:
+            accs = [a for a in accs if same_account(bound, account_identity(a) or {})]
+        for acc in ([self.account] if self.account in accs else []) or accs:
             if not acc:
                 continue
             self.account = acc
@@ -278,10 +286,13 @@ class DeviceLogin:
     the code in the meantime.
     """
 
-    def __init__(self, scopes, client=None, mandant=None):
+    def __init__(self, scopes, client=None, mandant=None, home=None):
         self.login = Login(scopes, ausgabe=lambda *_: None,
                            client=client, mandant=mandant)
         self.flow = None
+        self.home = home                 # the profile folder whose binding holds
+        self.bound = None                # its binding, read as the sign-in completes
+        self.identity = None             # who signed in, once someone did
 
     def start(self):
         self.flow = self.login.app.initiate_device_flow(scopes=self.login.scopes)
@@ -299,9 +310,21 @@ class DeviceLogin:
             res = self.login.app.acquire_token_by_device_flow(self.flow)
         except Exception as e:                   # noqa: BLE001 – never kill the thread
             return False, f"{type(e).__name__}: {e}"
+        self.identity = identity((res or {}).get("id_token_claims"))
+        # Read now, not at the start: a key may have bound the profile
+        # while the code waited.
+        self.bound = bound_account(self.home or cache_datei().parent)
+        if self.refused():
+            # Another mailbox than the profile's: nothing is saved – the
+            # cache on disk is written only by _fertig.
+            return False, ""
         if self.login._fertig(res):
             return True, ""
         return False, ((res or {}).get("error_description") or "abgebrochen")
+
+    def refused(self):
+        """Did someone other than the profile's account sign in?"""
+        return bool(self.bound and self.identity and not same_account(self.bound, self.identity))
 
 
 def angemeldet(heim=None):
@@ -318,21 +341,26 @@ def angemeldet(heim=None):
     for a question the file on disk answers, and the status asked it on
     every poll.
     """
+    accs = _cached_accounts(heim)
+    return (accs[0].get("username") or True) if accs else None
+
+
+def _cached_accounts(heim=None):
+    """The account records of the sign-in's cache file, in its order;
+    [] without one. Read from the file alone (see angemeldet)."""
     try:
         import msal
     except ImportError:
-        return None
+        return []
     datei = Path(heim) / CACHE_DATEI if heim else cache_datei()
     if not datei.exists():
-        return None
+        return []
     try:
         cache = msal.SerializableTokenCache()
         cache.deserialize(datei.read_text(encoding="utf-8"))
-        for acc in cache.search(msal.TokenCache.CredentialType.ACCOUNT):
-            return acc.get("username") or True
-    except Exception:                            # noqa: BLE001 – display only
-        return None
-    return None
+        return list(cache.search(msal.TokenCache.CredentialType.ACCOUNT))
+    except Exception:                            # noqa: BLE001 – an unreadable cache names nobody
+        return []
 
 
 def token_claims(token):
@@ -361,6 +389,119 @@ def claims_account(claims):
     return account if isinstance(account, str) and account else None
 
 
+def identity(claims):
+    """Who a token's (or a sign-in's id token's) claims are: the directory
+    (`tid`), the person in it (`oid`) and the address for display. None
+    when the claims name nobody. The address alone is no identity – it can
+    be renamed; the object id stays."""
+    if not isinstance(claims, dict):
+        return None
+    tid, oid = claims.get("tid"), claims.get("oid")
+    ident = {"tid": tid if isinstance(tid, str) and tid else None,
+             "oid": oid if isinstance(oid, str) and oid else None,
+             "account": claims_account(claims)}
+    return ident if ident["oid"] or ident["account"] else None
+
+
+def account_identity(acc):
+    """The identity of an MSAL account record, as a key or an id token of
+    it names it: the object in the tenant signed into (`local_account_id`,
+    `realm`) – for a guest that is not the home account `home_account_id`
+    names ("<oid>.<tid>"), which only stands in where the two are missing."""
+    if not isinstance(acc, dict):
+        return None
+    home_oid, _, home_tid = str(acc.get("home_account_id") or "").partition(".")
+    return identity({"oid": acc.get("local_account_id") or home_oid,
+                     "tid": acc.get("realm") or home_tid,
+                     "preferred_username": acc.get("username")})
+
+
+def cache_identity(heim=None):
+    """The identity of the account a run renews (Login._still): the
+    profile's, when the cache holds it beside others, else the first –
+    from the file alone, asking nobody."""
+    accs = [account_identity(a) for a in _cached_accounts(heim)]
+    accs = [a for a in accs if a]
+    bound = bound_account(Path(heim) if heim else cache_datei().parent)
+    mine = [a for a in accs if bound and same_account(bound, a)]
+    return (mine or accs or [None])[0]
+
+
+def client_identity(client):
+    """Who a Graph client of the exports acts as: a key's claims, or the
+    signed-in account."""
+    token = getattr(client, "token", None)
+    if isinstance(token, str) and getattr(client, "account", None) is None:
+        return identity(token_claims(token))
+    return account_identity(getattr(client, "account", None))
+
+
+# --------------------------------------------------------------------------
+# Whose mailbox a profile holds
+#
+# A profile keeps one mailbox. The first access that names an account binds
+# the profile to it (account.json in the profile folder); a key or a sign-in
+# of another account is refused from then on, and so is a run – a key laid
+# into gx_token.txt by hand included. Releasing the binding is the keeper's
+# deliberate act (DELETE /access/account); the next access binds anew.
+# --------------------------------------------------------------------------
+BINDING_FILE = "account.json"
+
+
+def bound_account(home):
+    """The identity the profile folder `home` is bound to, None while it is
+    bound to nobody."""
+    import json
+    try:
+        data = json.loads((Path(home) / BINDING_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not (data.get("oid") or data.get("account")):
+        return None
+    return {k: data.get(k) for k in ("tid", "oid", "account", "since")}
+
+
+def bound_address(home):
+    """The address of the account `home` is bound to, None while unbound."""
+    return (bound_account(home) or {}).get("account") or None
+
+
+def bind_account(home, ident, since=None):
+    """Bind the profile to `ident` (`since` kept when the binding only
+    takes a renamed address); returns the binding."""
+    import json
+
+    import profile_db
+    data = {"tid": ident.get("tid"), "oid": ident.get("oid"), "account": ident.get("account"),
+            "since": since or profile_db.now()}
+    path = Path(home) / BINDING_FILE
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return data
+
+
+def release_account(home):
+    """Undo the binding; True when there was one."""
+    try:
+        (Path(home) / BINDING_FILE).unlink()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def same_account(bound, ident):
+    """Is `ident` the account `bound` names? By directory and object id
+    where both carry them, else by the address, without case."""
+    if bound.get("oid") and ident.get("oid"):
+        if bound["oid"].lower() != ident["oid"].lower():
+            return False
+        a, b = bound.get("tid"), ident.get("tid")
+        return not (a and b) or a.lower() == b.lower()
+    a, b = bound.get("account"), ident.get("account")
+    return bool(a and b and a.lower() == b.lower())
+
+
 def stored_account(home, mode=None):
     """Whose archive the profile folder `home` holds: the account of the
     way of access in use there – the pasted key's in "token" mode, the
@@ -370,7 +511,11 @@ def stored_account(home, mode=None):
     sign-in says nothing about whose archive this is.
 
     For the MCP server, which has no app to ask and tells its client
-    whose archive it searches."""
+    whose archive it searches. The account the profile is bound to answers
+    first: it is whose archive this is, whatever key lies beside it."""
+    bound = bound_address(home)
+    if bound:
+        return bound
     if mode is None:
         # Read afresh, past settings.load: its cache holds one file, the
         # process's own, and the mode can change while a server runs.
@@ -399,6 +544,26 @@ def stored_account(home, mode=None):
 # --------------------------------------------------------------------------
 # For the scripts: pick a path and say which one it was
 # --------------------------------------------------------------------------
+class AccountRefused(SystemExit):
+    """The access acts as another mailbox than the profile's – the run
+    ends; no other way of access is tried in its place."""
+
+
+def _of_the_profile(client):
+    """The client, when it acts as the profile's account (bound_account) –
+    else the run ends before it reads a thing: whatever path the access
+    came by (a sign-in, the key the login mode falls back on, a key laid
+    into the folder by hand), another mailbox never writes into this
+    archive. The app binds; a profile bound to nobody passes."""
+    bound = bound_account(settings.config_path().parent)
+    ident = client_identity(client)
+    if bound and ident and not same_account(bound, ident):
+        progress.event("srv.account.other", "err",
+                       bound=bound.get("account") or "", given=ident.get("account") or "")
+        raise AccountRefused(2)
+    return client
+
+
 def waehle_zugang(mit_schluessel, mit_login, ausgabe=print):
     """Pick the configured access path – silently, or fail with a clear reason.
 
@@ -414,20 +579,22 @@ def waehle_zugang(mit_schluessel, mit_login, ausgabe=print):
     gewaehlt = modus()
     if gewaehlt == "login":
         try:
-            return mit_login(nur_still=True)        # no prompting
+            return _of_the_profile(mit_login(nur_still=True))    # no prompting
+        except AccountRefused:
+            raise
         except SystemExit:
             pass
         schluessel = load_pasted_token()
         if schluessel:
             ausgabe("Keine gültige Anmeldung im Zwischenspeicher – nutze den "
                     "hinterlegten Zugangsschlüssel für diesen Lauf.")
-            return mit_schluessel(schluessel)
+            return _of_the_profile(mit_schluessel(schluessel))
         progress.fehler("token_expired")
         raise SystemExit("Keine gültige Anmeldung und kein Zugangsschlüssel – "
                          "in der App anmelden oder einen Schlüssel einfügen.")
     schluessel = load_pasted_token()
     if schluessel:
-        return mit_schluessel(schluessel)
+        return _of_the_profile(mit_schluessel(schluessel))
     progress.fehler("token_expired")
     raise SystemExit("Kein Zugangsschlüssel hinterlegt – in der App einen "
                      "Schlüssel einfügen oder auf Anmeldung umstellen.")

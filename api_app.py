@@ -278,9 +278,17 @@ def token_speichern(h, data):
         raise Ablehnung(400, "srv.token.empty")
     if len(token) < 40:
         raise Ablehnung(400, "srv.token.short")
-    h.M.write_token(token)
-    h.app.jobs.token_expired = False
     st = h.M.token_status(token, needed=h.app.selected_categories())
+    # A key of another mailbox than the profile's is not stored at all
+    # (auth.bound_account); an expired one cannot bind the profile.
+    ident = h.M.auth.identity(h.M.auth.token_claims(token))
+    refusal = h.app.account_refusal(ident, bind=False)
+    if refusal:
+        raise Ablehnung(409, refusal["k"], refusal["v"])
+    h.M.write_token(token)
+    if not st["expired"]:
+        h.app.account_refusal(ident)        # binds once the key is kept
+    h.app.jobs.token_expired = False
     if st["expired"]:
         raise Ablehnung(400, "srv.token.stale", token=st)
     msg = ({"k": "srv.token.saved.scopes", "v": {"list": ", ".join(st["missing"])}}
@@ -299,6 +307,20 @@ def anmelden(h, _p, _q, _data):
 
 def session_state(h, _p, _q, _data):
     return api.json(h.app.access_session())
+
+
+def access_account(h, _p, _q, _data):
+    """GET /access/account: the mailbox this profile is bound to."""
+    return api.json(h.app.access_account())
+
+
+def access_account_release(h, _p, _q, _data):
+    """DELETE /access/account: the keeper releases the binding on
+    purpose; the next key or sign-in binds the profile anew."""
+    if not h.M.auth.release_account(h.M.HEIM):
+        raise Ablehnung(404, "srv.account.none")
+    h.app.jobs.logk("srv.account.released", "warn")
+    return api.leer()
 
 
 def abmelden(h, _p, _q, _data):
@@ -419,6 +441,8 @@ ROUTEN = (
     ("GET", "/api/v1/access/session", session_state),
     ("POST", "/api/v1/access/session", anmelden),
     ("DELETE", "/api/v1/access/session", abmelden),
+    ("GET", "/api/v1/access/account", access_account),
+    ("DELETE", "/api/v1/access/account", access_account_release),
     ("DELETE", "/api/v1/access/notice", hinweis_weg),
     ("GET", "/api/v1/profiles", profile),
     ("POST", "/api/v1/profiles", profil_anlegen),

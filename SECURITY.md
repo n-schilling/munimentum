@@ -50,6 +50,9 @@ are deliberate.
 - **The access token lives in the profile's folder** with restricted file
   permissions. Anyone who can already read that folder and the data folder
   has the archive anyway.
+- **A profile keeps one mailbox.** It remembers the account of its first key
+  or sign-in and refuses another's – a guard against a mix-up, not against
+  someone who can edit the profile's folder.
 
 ## What I would very much like to hear about
 

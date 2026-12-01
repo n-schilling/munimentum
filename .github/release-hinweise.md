@@ -1,25 +1,15 @@
-## New in 16.0.0
+## New in 16.1.0
 
-- **Added by hand**: *Build archive* takes files Microsoft 365 does not hold – a
-  scanned letter, a contract, a mail handed over as a file. An `.eml`, `.ics`
-  or `.vcf` is read as mail, appointment or contact; any other file is found
-  by the title, date, people and description you may type.
-- **Kept apart, in the chain**: what you add lies in a folder of its own, is
-  marked *added by hand* wherever it appears and is an entry of *Files*. A run
-  of its own takes it in, writes it into the checksum chain and indexes it.
-- **Search**: *Added by hand* is a filter of its own, and *Source* takes
-  several sources at once – the two combine.
-- **A note on every item**: your own note on any item, whatever its source –
-  written from the detail in *Explore archive*, from a case's row, or with a
-  file as you add it. Earlier wordings are kept; MCP clients read the note.
-- **One window in a case**: an item's note and the remark on why it is in the
-  case are written in one window, opened by one button on the row.
+- **A profile keeps its mailbox**: it remembers the account of its first key
+  or sign-in and refuses a key, a sign-in or a run of another mailbox – so
+  nothing of another mailbox lands in this archive by mistake.
+- **Shown and released in Settings › Microsoft Access**: the card names the
+  mailbox the profile belongs to; *Release binding* lets it take another.
 
 ## Upgrading
 
-Nothing to do. For scripts against the HTTP interface: the `auth` node of
-`GET /api/v1/status`, announced as deprecated since 14.1.0, is gone –
-`GET /api/v1/access/session` answers the same.
+A profile's first start after this update binds it to the account its
+current key or sign-in names, and says so in the log.
 
 Skipping releases is fine: whatever an older release does once after an
 update, the first run does too. What changes for scripts against the

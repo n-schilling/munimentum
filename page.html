@@ -2786,7 +2786,7 @@ function tab(name){
   if(name === 'faelle') ladeFaelle();
   if(name === 'analytics') ladeAnalytics();
   OPEN_TAB = name;
-  if(name === 'einstellungen'){ profileLaden(); evidenceLoad(); accessSessionLoad(); spPlanEnsure(); }
+  if(name === 'einstellungen'){ profileLaden(); evidenceLoad(); accessSessionLoad(); accessAccountLoad(); spPlanEnsure(); }
 }
 
 /* "Deleted" is in truth its own view onto the same inventory – like
@@ -13316,6 +13316,8 @@ function loginTeil(){
       '<p>' + t('wizard.login.code.intro', {url: esc(dev.url)}) + '</p>' +
       '<code class="code-gross">' + esc(dev.code) + '</code>' +
       '<p class="small muted">' + esc(t('wizard.login.waiting')) + '</p></div>';
+  } else if(dev && dev.done && dev.refused){
+    mitte = banner('err', t('srv.account.other', {bound: esc(dev.refused.bound), given: esc(dev.refused.given)}));
   } else if(dev && dev.done && !dev.ok){
     mitte = banner('err', esc(t('wizard.login.failed', {detail: dev.error || ''})));
   }
@@ -13374,7 +13376,9 @@ function accessSessionLoad(){
   TAKT_STATUS.access = Date.now();
   return api(API + '/access/session').then(function(r){
     if(!r || r.ok === false) return;
+    var waited = ACCESS_SESSION && ACCESS_SESSION.device && !ACCESS_SESSION.device.done;
     ACCESS_SESSION = r;
+    if(waited && r.device && r.device.done) accessAccountLoad();
     zeichneZugang();
   }).catch(function(){});
 }
@@ -13386,6 +13390,34 @@ function accessCodeWaiting(){
   return accessCardShown() && !!(dev && !dev.done);
 }
 function zugangNeu(){ zugangStand = null; zeichneZugang(); }
+/* The mailbox this profile is bound to (GET /access/account) – asked as
+   the settings open, and again after whatever may bind or release it: a
+   key saved, a sign-in finished, the binding released. */
+var ACCESS_ACCOUNT = null;
+function accessAccountLoad(){
+  return api(API + '/access/account').then(function(r){
+    if(!r || r.ok === false) return;
+    var before = JSON.stringify(ACCESS_ACCOUNT);
+    ACCESS_ACCOUNT = r.account || null;
+    if(JSON.stringify(ACCESS_ACCOUNT) !== before) zugangNeu();   // the card stands drawn otherwise
+  }).catch(function(){});
+}
+function accessAccountLine(){
+  var a = ACCESS_ACCOUNT;
+  if(!a || !a.address) return '';
+  return '<div class="row small" id="access-account" style="align-items:center;gap:8px;margin:10px 0 4px">' +
+    '<span>' + t('wizard.account.bound', {who: '<strong>' + esc(a.address) + '</strong>'}) + '</span>' +
+    infoZeichen('wizard.account.bound.i') +
+    '<button class="ghost klein" onclick="accessRelease()">' + esc(t('wizard.account.release')) + '</button></div>';
+}
+function accessRelease(){
+  if(!ACCESS_ACCOUNT || !confirm(t('wizard.account.release.ask', {who: ACCESS_ACCOUNT.address}))) return;
+  entferne(API + '/access/account').then(function(r){
+    if(r && r.ok === false) return;
+    ACCESS_ACCOUNT = null;
+    zugangNeu();
+  });
+}
 function zeichneZugang(){
   var kasten = document.getElementById('zugang-inhalt');
   if(!kasten || !S) return;
@@ -13401,7 +13433,7 @@ function zeichneZugang(){
   var login = (KONFIG && KONFIG.auth_mode) === 'login';
   kasten.innerHTML = '<p class="sub">' +
     t(login ? 'wizard.login.intro' : 'wizard.token.intro') + '</p>' +
-    modusWahl() + (login ? loginTeil() : schluesselTeil());
+    modusWahl() + accessAccountLine() + (login ? loginTeil() : schluesselTeil());
   var neu = document.getElementById('tok');
   if(neu && eingabe) neu.value = eingabe;
   zugangStand = kennung;
@@ -13437,7 +13469,7 @@ function saveToken(){
     var gut = !(r && r.ok === false);
     el('tok-msg').textContent = rtext(r);
     el('tok-msg').className = 'small ' + (gut ? 'ok' : 'err');
-    if(gut) zugangNeu();
+    if(gut){ zugangNeu(); accessAccountLoad(); }
     refresh();
   });
 }

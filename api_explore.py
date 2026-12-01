@@ -101,10 +101,7 @@ def _own_account(h):
     use – the pasted key's or the sign-in's; "" when it names none. A key
     left on disk from before a sign-in is somebody else's word."""
     try:
-        if h.app.auth_modus() == "login":
-            account = h.app.auth_status().get("account")
-        else:
-            account = h.M.token_status(h.M.read_token()).get("account")
+        account = (h.app.access_identity() or {}).get("account")
     except Exception:                            # noqa: BLE001 – unknown is an answer too
         account = None
     return account if isinstance(account, str) else ""

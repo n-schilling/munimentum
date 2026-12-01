@@ -51,9 +51,9 @@ def werte(m):
     return (m or {}).get("v", {}) if isinstance(m, dict) else {}
 
 
-def make_jwt(exp=None, scp="Mail.Read User.Read", upn="a@example.com", name="A B"):
+def make_jwt(exp=None, scp="Mail.Read User.Read", upn="a@example.com", name="A B", **more):
     """JWT without a valid signature – app.decode_jwt does not check it either."""
-    claims = {"scp": scp, "upn": upn, "name": name}
+    claims = {"scp": scp, "upn": upn, "name": name, **more}
     if exp is not None:
         claims["exp"] = exp
     def seg(d):
@@ -4705,6 +4705,54 @@ def test_the_sign_in_state_is_asked_only_where_it_is_shown():
     _in_node(CHECK_ACCESS_SESSION)
 
 
+# The card says whose mailbox the profile holds and offers to release it;
+# a refused sign-in names both mailboxes.
+CHECK_ACCESS_ACCOUNT = GRUNDZUSTAND + """
+var asked = 0, released = 0, bound = {address: 'alice@nordwind.example', since: '2026-12-01T09:00:00Z'};
+global.confirm = function(){ return true; };
+global.fetch = function(path, opts){
+  var p = String(path), method = (opts && opts.method) || 'GET';
+  if(p.indexOf('/api/v1/access/account') === 0 && method === 'DELETE'){
+    released++; bound = null;
+    return Promise.resolve({status: 204, json: function(){ return Promise.resolve({}); }});
+  }
+  if(p.indexOf('/api/v1/access/account') === 0) asked++;
+  return Promise.resolve({json: function(){
+    if(p.indexOf('/api/v1/access/account') === 0) return Promise.resolve({account: bound});
+    return Promise.resolve(statusGeruest());
+  }});
+};
+setTimeout(function(){
+  KONFIG = Object.assign({}, KONFIG, {auth_mode: 'token'});
+  tab('einstellungen');
+  setTimeout(function(){
+    var karte = document.getElementById('zugang-inhalt');
+    pruefe(asked === 1, 'binding asked ' + asked + ' times');
+    pruefe(karte.innerHTML.indexOf('alice@nordwind.example') >= 0, 'bound account not shown');
+    pruefe(karte.innerHTML.indexOf('accessRelease()') >= 0, 'no way to release');
+    accessRelease();
+    setTimeout(function(){
+      pruefe(released === 1 && asked === 1, 'release not sent, or the binding asked again');
+      pruefe(karte.innerHTML.indexOf('alice@nordwind.example') < 0, 'still shown after release');
+      KONFIG.auth_mode = 'login';
+      ACCESS_SESSION = {signed_in: false, own_registration: false,
+                        device: {code: 'C', done: true, ok: false,
+                                 refused: {bound: 'alice@nordwind.example', given: 'bob@nordwind.example'}}};
+      zugangNeu();
+      var html = karte.innerHTML;
+      pruefe(html.indexOf('bob@nordwind.example') >= 0 && html.indexOf('alice@nordwind.example') >= 0,
+             'a refused sign-in does not name both');
+      console.log('OK');
+    }, 20);
+  }, 20);
+}, 20);
+"""
+
+
+def test_the_access_card_names_the_bound_mailbox_and_releases_it():
+    _in_node(CHECK_ACCESS_ACCOUNT)
+
+
 def test_assistent_bietet_beide_anmeldewege():
     _in_node(PRUEFUNG_ANMELDEWAHL)
 
@@ -4963,7 +5011,12 @@ def test_login_starten_meldet_code_und_wartet(sandbox, monkeypatch, no_ollama):
     fertig = threading.Event()
 
     class FakeDevice:
-        def __init__(self, scopes, client=None, mandant=None):
+        bound = identity = None
+
+        def refused(self):
+            return False
+
+        def __init__(self, scopes, client=None, mandant=None, home=None):
             self.scopes = scopes
 
         def start(self):
@@ -4993,7 +5046,12 @@ def test_login_fordert_nur_noetige_rechte(sandbox, monkeypatch, no_ollama):
     gesehen = {}
 
     class FakeDevice:
-        def __init__(self, scopes, client=None, mandant=None):
+        bound = identity = None
+
+        def refused(self):
+            return False
+
+        def __init__(self, scopes, client=None, mandant=None, home=None):
             gesehen["scopes"] = scopes
 
         def start(self):
@@ -5389,21 +5447,22 @@ setTimeout(function(){
   calMode = 'week'; cursor = new Date(2026, 8, 16);   // a Wednesday
   kalenderSuchen();
   pruefe(document.getElementById('f-from').value === '2026-09-14' && document.getElementById('f-to').value === '2026-09-20', 'Woche nicht als Datum gesetzt');
-  // the picker: a dot on months with appointments, months outside the archive greyed
-  events = [{ts: Date.UTC(2025, 5, 15) / 1000, st: 'confirmed', title: 'a'}, {ts: Date.UTC(2026, 8, 16) / 1000, st: 'confirmed', title: 'b'}];
-  cursor = new Date(2026, 8, 1);
+  // the picker: a dot on months with appointments, months outside the archive greyed – in years to come, so
+  // that today's month (the picker's end when the archive ends earlier) never reaches them
+  events = [{ts: Date.UTC(2030, 5, 15) / 1000, st: 'confirmed', title: 'a'}, {ts: Date.UTC(2031, 8, 16) / 1000, st: 'confirmed', title: 'b'}];
+  cursor = new Date(2031, 8, 1);
   kalWahlAuf();
   var w = document.getElementById('kalWahl').innerHTML;
   pruefe(!document.getElementById('kalWahl').classList.contains('hide'), 'Picker geht nicht auf');
   pruefe(w.split('<button').length - 1 === 14, 'Nicht zwoelf Monate und zwei Pfeile: ' + (w.split('<button').length - 1));
-  pruefe(w.indexOf('kalWaehle(2026, 8)') >= 0 && w.indexOf('class="on') >= 0, 'Der gezeigte Monat ist nicht markiert');
-  pruefe((w.match(/class="punkt"/g) || []).length === 1, 'Nicht genau ein Monat mit Termin in 2026: ' + (w.match(/class="punkt"/g) || []).length);
-  pruefe(w.indexOf('kalWaehle(2026, 11)') < 0, 'Ein Monat nach dem Archivende ist waehlbar');
+  pruefe(w.indexOf('kalWaehle(2031, 8)') >= 0 && w.indexOf('class="on') >= 0, 'Der gezeigte Monat ist nicht markiert');
+  pruefe((w.match(/class="punkt"/g) || []).length === 1, 'Nicht genau ein Monat mit Termin in 2031: ' + (w.match(/class="punkt"/g) || []).length);
+  pruefe(w.indexOf('kalWaehle(2031, 11)') < 0, 'Ein Monat nach dem Archivende ist waehlbar');
   kalWahlJahrSchritt(-1);
   w = document.getElementById('kalWahl').innerHTML;
-  pruefe(w.indexOf('2025') >= 0 && w.indexOf('kalWaehle(2025, 5)') >= 0 && w.indexOf('kalWaehle(2025, 4)') < 0, 'Jahr 2025: Juni fehlt oder Mai waehlbar');
-  kalWaehle(2025, 5);
-  pruefe(cursor.getFullYear() === 2025 && cursor.getMonth() === 5, 'Monat nicht gewaehlt');
+  pruefe(w.indexOf('2030') >= 0 && w.indexOf('kalWaehle(2030, 5)') >= 0 && w.indexOf('kalWaehle(2030, 4)') < 0, 'Jahr 2030: Juni fehlt oder Mai waehlbar');
+  kalWaehle(2030, 5);
+  pruefe(cursor.getFullYear() === 2030 && cursor.getMonth() === 5, 'Monat nicht gewaehlt');
   pruefe(document.getElementById('kalWahl').classList.contains('hide'), 'Picker bleibt offen');
   console.log('OK');
 }, 20);
