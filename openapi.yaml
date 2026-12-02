@@ -3,7 +3,7 @@ openapi: 3.2.0
 $self: /api/v1/openapi
 info:
   title: Munimentum HTTP API
-  version: 16.1.0
+  version: 16.2.0
   license: { name: Apache-2.0, identifier: Apache-2.0 }
   contact: { name: Munimentum on GitHub, url: https://github.com/n-schilling/munimentum }
   description: |
@@ -3999,7 +3999,7 @@ paths:
                   k: srv.run.started
                   v: {}
         "409":
-          description: A run is already on, or nothing was selected (srv.busy, srv.inactive).
+          description: A run is already on, nothing was selected, or a step would ask Microsoft in a sealed profile (srv.busy, srv.inactive, srv.profile.sealed).
           content:
             application/problem+json:
               $ref: "#/components/mediaTypes/Problem"
@@ -4867,7 +4867,7 @@ paths:
             application/problem+json:
               $ref: "#/components/mediaTypes/Problem"
         "409":
-          description: The key belongs to another mailbox than the one the profile is bound to (srv.account.other, naming both); it is not stored.
+          description: The key belongs to another mailbox than the one the profile is bound to (srv.account.other, naming both), or the profile is sealed (srv.profile.sealed); it is not stored.
           content:
             application/problem+json:
               $ref: "#/components/mediaTypes/Problem"
@@ -4932,6 +4932,89 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "500": { $ref: "#/components/responses/ServerError" }
 
+  /api/v1/access/seal:
+    get:
+      tags: [App, GET]
+      operationId: v1GetSeal
+      summary: Whether this profile is sealed
+      description: |
+        A sealed profile asks Microsoft nothing more – for a mailbox the
+        keeper is done with, whose archive is to stay as it is. No step
+        that talks to Graph runs (exports, folder syncs, completeness
+        checks; `POST /api/v1/runs` and every route that starts such a
+        run answer 409 srv.profile.sealed, and so does an export started
+        any other way), no key is taken, no sign-in begun, the schedule
+        rests. Search, cases, notes, uploads, the index and the archive
+        check go on. `sealed` is null while the profile is not sealed.
+      responses:
+        "200":
+          description: The seal, or null.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seal" }
+              example:
+                sealed:
+                  since: "2026-12-02T09:00:00Z"
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    put:
+      tags: [App, PUT]
+      operationId: v1SealProfile
+      summary: Seal this profile
+      description: |
+        The keeper's deliberate act. Idempotent: a profile already sealed
+        keeps its seal and its date. The evidence chain gets a line of
+        kind `sealed` (once a run has begun the chain). The body, if any,
+        is not read.
+      responses:
+        "201":
+          description: Sealed now.
+          headers:
+            Location:
+              description: This resource.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seal" }
+        "200":
+          description: The profile was sealed already; the seal as it stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seal" }
+        "409":
+          description: A run is on (srv.busy).
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    delete:
+      tags: [App, DELETE]
+      operationId: v1LiftSeal
+      summary: Lift the seal
+      description: |
+        The next run asks Microsoft again, with the access as it stands.
+        The evidence chain gets a line of kind `unsealed`.
+      responses:
+        "204":
+          description: Lifted; no body.
+        "404":
+          description: The profile is not sealed (srv.seal.none).
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
+        "409":
+          description: A run is on (srv.busy).
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
   /api/v1/access/session:
     get:
       tags: [App, GET]
@@ -4976,6 +5059,11 @@ paths:
                 type: object
                 properties:
                   device: { $ref: "#/components/schemas/DeviceCode" }
+        "409":
+          description: The profile is sealed and begins no sign-in (srv.profile.sealed).
+          content:
+            application/problem+json:
+              $ref: "#/components/mediaTypes/Problem"
         "500":
           description: Microsoft refused the sign-in (srv.login.failed), or the server itself failed (srv.internal).
           content:
@@ -5498,6 +5586,16 @@ components:
         retry_at: { type: [string, "null"], format: date-time, description: "When GitHub answers again, when its hourly limit for anonymous requests refused the check; local time without zone." }
         notes: { type: array, items: { type: string }, description: "The release notes' \"New in\" section, one entry per point with its Markdown inline marks – on /api/v1/updates and /updates/check, not in the status." }
         published_at: { type: [string, "null"], format: date-time, description: "When the release was published, as GitHub states it (UTC) – on /api/v1/updates and /updates/check, not in the status." }
+    Seal:
+      type: object
+      required: [sealed]
+      properties:
+        sealed:
+          oneOf:
+            - type: object
+              properties:
+                since: { type: [string, "null"], format: date-time, description: "When the profile was sealed; null when the seal file could not be read – it still counts as sealed." }
+            - { type: "null" }
     AccessSession:
       type: object
       description: What follows from the sign-in settings; the mode and the ids themselves are settings.

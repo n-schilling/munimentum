@@ -25,6 +25,10 @@ The lines, by `kind`:
     case      a case's manifest, written when the case was closed
     stamp     a time-stamp authority (RFC 3161) signed the chain's head –
               or a case's manifest – at that moment
+    accepted  the keeper vouched for a file as it lies (`was` names the
+              checksum the chain held before)
+    sealed    the keeper sealed the profile: no export asks Microsoft
+    unsealed  the keeper lifted the seal
 
 The step (`python evidence.py <folders> --data DIR`) runs after the
 exports of every run: it reads the journal, walks the export folders and
@@ -645,6 +649,22 @@ def accept(data, rels):
     finally:
         ev.close()
     return {"accepted": accepted, "unknown": unknown}
+
+
+def mark(data, kind):
+    """One line of `kind` without a file – the keeper's word on the
+    archive as a whole (`sealed`, `unsealed`). Nothing while no run has
+    begun a chain yet: the first run's genesis comes after it. Returns
+    the line, or None."""
+    ev = Evidence(data)
+    if not ev.exists():
+        return None
+    try:
+        line = ev.append({"kind": kind})
+        ev.flush()
+    finally:
+        ev.close()
+    return line
 
 
 def verify(data, roots=None, events=None):

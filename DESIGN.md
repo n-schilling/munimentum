@@ -128,7 +128,15 @@ came in that way carries the mark *added by hand* on every hit, has a
 filter pill of its own in the search – where an item comes from is
 another question than its source, so the two combine – and is an entry
 of *Files*. The *Source* pill takes several values: its list stays open
-while they are ticked, and the pill names one, two, or how many.
+while they are ticked, and the pill names one, two, or how many. A
+**sealed** profile – for a mailbox the keeper is done with, sealed and
+lifted at the foot of *Microsoft Access* – says so in the status line
+(*sealed since …*); everything that would ask Microsoft – the button,
+the Microsoft sources, the completeness check, every source's settings
+(rules, cadences, addresses, sync buttons) and the schedule – stays in
+its place, greyed, with the seal as its tooltip, and *Added by hand*
+works on; the access card holds the seal's line and *Lift seal* alone.
+Nothing a click could only answer with a refusal is clickable.
 
 **Explore archive**: first the strip of the five ways (`#sichten`, with
 icons). *Search* owns the search row — one field with the mode switch

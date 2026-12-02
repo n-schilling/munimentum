@@ -26,7 +26,8 @@ citation an MCP client quotes can link into it; quitting removes it. Every archi
 a profile folder of its own below that one, with its own token, exports and
 index, and a small `account.json` naming the mailbox it belongs to – its
 address and Microsoft's ids for it – so that a key or sign-in of another
-mailbox is refused there; nothing crosses between profiles, and the only things outside them are
+mailbox is refused there – and, once you seal it, a `sealed.json` with
+nothing but the date; nothing crosses between profiles, and the only things outside them are
 a small file naming the one opened last, the start-up log, and what the update
 check remembers of GitHub's last answer so it need not ask again. Each
 export's bookkeeping — change tokens, inventories, for Teams the message texts

@@ -120,6 +120,14 @@ button.mini,a.mini{border:1px solid var(--line);background:transparent;color:inh
   border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 a.mini{display:inline-block;line-height:1.5}
 button.mini:hover,a.mini:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+button.mini:disabled{opacity:.4;cursor:not-allowed}
+button.mini:disabled:hover{border-color:var(--line);color:inherit}
+/* A sealed profile: what asks Microsoft stays where it is, greyed, and its
+   tooltip names the seal (sealControls). */
+.sealed-off :disabled,.sealed-off .chip,.sealed-off .bez,.sealed-off h3{opacity:.5}
+.sealed-off :disabled,.sealed-off .chip{cursor:not-allowed}
+.sealed-off .chip:hover{border-color:var(--line)}
+.sealed-off .zahnrad:hover{color:var(--muted);background:transparent}
 input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{
   background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;
   padding:8px 10px;font:inherit}
@@ -1225,7 +1233,7 @@ details.rechte p{margin:6px 0}
     <div class="stand-kopf">
       <div class="stand-titel" id="stand-titel"></div>
       <div class="stand-knoepfe" id="stand-knoepfe">
-        <button class="act gross" id="btn-run" onclick="runExport()"><span data-ikon="aktualisieren"></span><span data-i18n="export.start">Archiv jetzt aktualisieren</span></button>
+        <button class="act gross" id="btn-run" data-needs-access onclick="runExport()"><span data-ikon="aktualisieren"></span><span data-i18n="export.start">Archiv jetzt aktualisieren</span></button>
       </div>
     </div>
 
@@ -1241,7 +1249,7 @@ details.rechte p{margin:6px 0}
       <div class="schrittkarte"><span class="nr">3</span>
         <div><b data-i18n="stand.step3">Archiv aufbauen</b>
           <span class="muted small" data-i18n="stand.step3.sub"></span>
-          <button class="act" id="btn-run-erst" onclick="runExport()" data-i18n="stand.step3">Archiv aufbauen</button></div></div>
+          <button class="act" id="btn-run-erst" data-needs-access onclick="runExport()" data-i18n="stand.step3">Archiv aufbauen</button></div></div>
       <div class="tour-einstieg"><button class="mini" onclick="tourStart('archiv', 'quelle')" data-i18n="tour.start">Rundgang: so klickst du dich durch Archiv und Suche</button></div>
     </div>
 
@@ -1255,12 +1263,12 @@ details.rechte p{margin:6px 0}
   <!-- One card per source: name, an (i) with its state, the gear into its
        settings block, and its categories as chips. Nothing else. -->
   <div class="quellen" id="quellen">
-    <div class="quelle" id="qk-outlook">
+    <div class="quelle" id="qk-outlook" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="mail"></span><span data-i18n="export.outlook">Outlook</span><span class="info" id="q-outlook-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-outlook')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips" id="cat-outlook"></div>
     </div>
-    <div class="quelle" id="qk-teams">
+    <div class="quelle" id="qk-teams" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="teams"></span><span data-i18n="export.teams">Teams</span><span class="info" id="q-teams-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-teams')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips" id="cat-teams"></div>
@@ -1270,14 +1278,14 @@ details.rechte p{margin:6px 0}
         <label class="chip"><input type="checkbox" id="c-org_enabled" onchange="saveCats()"><span data-ikon="haken" data-ikon-klasse="haken klein"></span><span data-i18n="export.org">Organisation</span></label>
       </div>
     </div>
-    <div class="quelle" id="qk-onedrive">
+    <div class="quelle" id="qk-onedrive" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="onedrive"></span><span data-i18n="export.onedrive">OneDrive</span><span class="info" id="q-onedrive-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-onedrive')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips">
         <label class="chip"><input type="checkbox" id="c-onedrive_enabled" onchange="saveCats()"><span data-ikon="haken" data-ikon-klasse="haken klein"></span><span data-i18n="export.cat.files">Dateien</span></label>
       </div>
     </div>
-    <div class="quelle" id="qk-sharepoint">
+    <div class="quelle" id="qk-sharepoint" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="sharepoint"></span><span data-i18n="export.sharepoint">SharePoint</span><span class="info" id="q-sharepoint-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-sharepoint')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips">
@@ -1286,21 +1294,21 @@ details.rechte p{margin:6px 0}
       </div>
       <p class="chk-note" id="sp-export-note"></p>
     </div>
-    <div class="quelle" id="qk-planner">
+    <div class="quelle" id="qk-planner" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="planner"></span><span data-i18n="export.planner">Planner</span><span class="info" id="q-planner-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-planner')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips">
         <label class="chip"><input type="checkbox" id="c-planner_enabled" onchange="saveCats()"><span data-ikon="haken" data-ikon-klasse="haken klein"></span><span data-i18n="export.cat.planner">Boards</span></label>
       </div>
     </div>
-    <div class="quelle" id="qk-todo">
+    <div class="quelle" id="qk-todo" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="todo"></span><span data-i18n="export.todo">To Do</span><span class="info" id="q-todo-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-todo')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips">
         <label class="chip"><input type="checkbox" id="c-todo_enabled" onchange="saveCats()"><span data-ikon="haken" data-ikon-klasse="haken klein"></span><span data-i18n="export.cat.todo">Listen</span></label>
       </div>
     </div>
-    <div class="quelle" id="qk-onenote">
+    <div class="quelle" id="qk-onenote" data-needs-access="group">
       <div class="qkopf"><h3><span data-ikon="onenote"></span><span data-i18n="export.onenote">OneNote</span><span class="info" id="q-onenote-info" tabindex="0" aria-label="i" role="img">i</span></h3>
         <button class="zahnrad" onclick="zeigeEinstellung('q-onenote')" data-i18n-title="export.configure" aria-label="" data-ikon="zahnrad"></button></div>
       <div class="chips">
@@ -1824,7 +1832,7 @@ details.rechte p{margin:6px 0}
     <h2 class="mit-info"><span data-i18n="ana.check.title">Vollständigkeit</span>
       <span class="info" tabindex="0" aria-label="i" data-i18n-title="ana.check.i">i</span></h2>
     <p class="sub" data-i18n="ana.check.sub">Würde ein Lauf mit den heutigen Einstellungen jetzt etwas holen, das hier noch nicht liegt?</p>
-    <div class="row" style="align-items:flex-start;gap:10px">
+    <div class="row" style="align-items:flex-start;gap:10px" id="ana-check-pick" data-needs-access="group">
       <div class="chips" id="ana-check-quellen"></div>
       <span class="row" style="gap:4px;margin-left:auto;white-space:nowrap">
         <button class="mini" onclick="checkSourcesAll(true)" data-i18n="ana.check.pick.all">Alle</button>
@@ -1833,7 +1841,7 @@ details.rechte p{margin:6px 0}
       </span>
     </div>
     <div class="row">
-      <button class="act" id="ana-check" onclick="pruefeVollstaendigkeit()" data-i18n="ana.check.run">Jetzt prüfen</button>
+      <button class="act" id="ana-check" data-needs-access onclick="pruefeVollstaendigkeit()" data-i18n="ana.check.run">Jetzt prüfen</button>
     </div>
     <div id="ana-checks" class="bilanz"></div>
   </div>
@@ -1889,7 +1897,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-outlook">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.outlook.title">Outlook</b><span class="muted small zf" id="q-outlook-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe" id="g-mail"><h3 data-i18n="export.cat.mail">E-Mail</h3>
           <div class="feldzeile "><span class="bez"><span data-i18n="folders.title"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="folders.rules.i">i</span></span><span class="small muted" id="folders-state"></span></div>
           <div class="feldzeile breit">
@@ -1898,8 +1906,8 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="folders-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb()" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste()" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb()" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste()" data-i18n="plan.open">Exportliste anzeigen</button>
           </div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.cat.i">i</span></span><select id="c-cadence-outlook-mail"><option value="always" data-i18n="cadence.always"></option><option value="daily" data-i18n="cadence.daily"></option><option value="weekly" data-i18n="cadence.weekly"></option><option value="monthly" data-i18n="cadence.monthly"></option></select></div>
           <div id="mail-abw-gruppe">
@@ -1919,9 +1927,9 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="cal-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('calendar')" data-i18n="settings.calendars.sync">Kalenderliste abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste('calendar')" data-i18n="plan.open">Exportliste anzeigen</button>
-            <button class="mini" onclick="gleicheOrdnerAb('calendar_full')" data-i18n="settings.calendars.full">Kalender vollständig neu lesen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('calendar')" data-i18n="settings.calendars.sync">Kalenderliste abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('calendar')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('calendar_full')" data-i18n="settings.calendars.full">Kalender vollständig neu lesen</button>
           </div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.calendar_months_back"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.calendar_months_back.i">i</span></span><span><input type="number" id="c-calendar_months_back" min="0" max="240"> <span class="muted small" data-i18n="settings.calendar_months_back.unit">Monate</span></span></div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.cat.i">i</span></span><select id="c-cadence-outlook-calendar"><option value="always" data-i18n="cadence.always"></option><option value="daily" data-i18n="cadence.daily"></option><option value="weekly" data-i18n="cadence.weekly"></option><option value="monthly" data-i18n="cadence.monthly"></option></select></div>
@@ -1939,7 +1947,7 @@ details.rechte p{margin:6px 0}
             <div class="aktionen">
               <span class="small muted"></span>
               <button class="mini" onclick="ordnerZuruecksetzen()" data-i18n="settings.skip_folders.reset">Auf Vorgabe zurücksetzen</button>
-              <button class="mini" onclick="vollSync('outlook')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.outlook">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('outlook')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.outlook">i</span>
             </div>
           </div>
         </details>
@@ -1948,7 +1956,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-teams">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.teams.title">Teams</b><span class="muted small zf" id="q-teams-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe">
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.teams.rules"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.teams.rules.i">i</span></span><span class="small muted" id="teams-state"></span></div>
           <div class="feldzeile breit">
@@ -1957,8 +1965,8 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="teams-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('teams')" data-i18n="settings.teams.sync">Teamliste abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste('teams')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('teams')" data-i18n="settings.teams.sync">Teamliste abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('teams')" data-i18n="plan.open">Exportliste anzeigen</button>
           </div>
         </div>
         <div class="gruppe"><h3 data-i18n="settings.teams.files.title">Dateien</h3>
@@ -1975,7 +1983,7 @@ details.rechte p{margin:6px 0}
             <textarea id="c-org_rules"
               placeholder="- Greta Gast/Bob Baumeister/**&#10;+ Greta Gast/Bob Baumeister/Alice Beispiel/**"></textarea>
           </div>
-          <div class="feldzeile "><span class="bez"><span data-i18n="settings.org.model"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.org.model.i">i</span></span><button class="mini" onclick="orgModelOpen()" data-i18n="org.sen.model">Rollenmodell…</button></div>
+          <div class="feldzeile "><span class="bez"><span data-i18n="settings.org.model"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.org.model.i">i</span></span><button class="mini" data-stays-on onclick="orgModelOpen()" data-i18n="org.sen.model">Rollenmodell…</button></div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.org.cadence.i">i</span></span><select id="c-cadence-organization"><option value="always" data-i18n="cadence.always"></option><option value="daily" data-i18n="cadence.daily"></option><option value="weekly" data-i18n="cadence.weekly"></option><option value="monthly" data-i18n="cadence.monthly"></option></select></div>
         </div>
         <div class="gruppe"><h3 data-i18n="settings.cadence">Sync-Häufigkeit</h3>
@@ -1999,11 +2007,11 @@ details.rechte p{margin:6px 0}
             <div class="feldzeile "><span class="bez"><span data-i18n="settings.skip_empty_chats"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.skip_empty_chats.i">i</span></span><input type="checkbox" id="c-skip_empty_chats"></div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('teams')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.teams">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('teams')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.teams">i</span>
             </div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('organization')" data-i18n="settings.org.full_sync">Organisation vollständig neu lesen</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.organization">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('organization')" data-i18n="settings.org.full_sync">Organisation vollständig neu lesen</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.organization">i</span>
             </div>
           </div>
         </details>
@@ -2012,7 +2020,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-onedrive">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.onedrive.title">OneDrive</b><span class="muted small zf" id="q-onedrive-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe">
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.onedrive.rules.title"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.onedrive.rules.i">i</span></span><span class="small muted" id="od-folders-state"></span></div>
           <div class="feldzeile breit">
@@ -2021,9 +2029,9 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="od-folders-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('onedrive')" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste('onedrive')" data-i18n="plan.open">Exportliste anzeigen</button>
-            <button class="mini" onclick="syncQuelle('onedrive')" data-i18n="cadence.sync_now">Jetzt syncen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('onedrive')" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('onedrive')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="syncQuelle('onedrive')" data-i18n="cadence.sync_now">Jetzt syncen</button>
           </div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.i">i</span></span><select id="c-cadence-onedrive"><option value="always" data-i18n="cadence.always"></option><option value="daily" data-i18n="cadence.daily"></option><option value="weekly" data-i18n="cadence.weekly"></option><option value="monthly" data-i18n="cadence.monthly"></option></select></div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence.overrides.onedrive"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.overrides.onedrive.i">i</span></span><span class="small muted" id="od-abw-state"></span></div>
@@ -2038,7 +2046,7 @@ details.rechte p{margin:6px 0}
             <div class="feldzeile "><span class="bez"><span data-i18n="settings.onedrive.maxmb"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.onedrive.maxmb.i">i</span></span><span><input type="number" id="c-onedrive_max_mb" min="0" step="10"> <span class="muted small">MB</span></span></div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('onedrive')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.onedrive">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('onedrive')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.onedrive">i</span>
             </div>
           </div>
         </details>
@@ -2047,7 +2055,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-sharepoint">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.sharepoint.title">SharePoint</b><span class="muted small zf" id="q-sharepoint-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe"><h3 data-i18n="settings.libraries.title">SharePoint-Bibliotheken</h3>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.sharepoint.urls.title"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.sharepoint.urls.i">i</span></span><span></span></div>
           <form class="addr-add" id="sp-add" onsubmit="event.preventDefault(); spAdd()" autocomplete="off">
@@ -2059,10 +2067,10 @@ details.rechte p{margin:6px 0}
           <div id="sp-tree" class="addr-tree"></div>
           <div class="aktionen">
             <span class="small muted" id="sp-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('sharepoint')" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
-            <button class="mini" onclick="sharepointVorschau()" data-i18n="sharepoint.preview">Größen-Vorschau</button>
-            <button class="mini" onclick="zeigeExportliste('sharepoint')" data-i18n="plan.open">Exportliste anzeigen</button>
-            <button class="mini" onclick="zeigeSharepointTypen()" data-i18n="sharepoint.types">Dateitypen anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('sharepoint')" data-i18n="folders.sync">Ordnerstruktur abgleichen</button>
+            <button class="mini" data-needs-access onclick="sharepointVorschau()" data-i18n="sharepoint.preview">Größen-Vorschau</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('sharepoint')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-stays-on onclick="zeigeSharepointTypen()" data-i18n="sharepoint.types">Dateitypen anzeigen</button>
           </div>
           <div class="small muted" id="sp-typen" style="margin-top:6px"></div>
           <!-- The folder values set in the tree above: kept as rows like every
@@ -2092,7 +2100,7 @@ details.rechte p{margin:6px 0}
             <div class="feldzeile "><span class="bez"><span data-i18n="settings.pages.image_max"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.pages.image_max.i">i</span></span><span><input type="number" id="c-sharepoint_pages_image_max_mb" min="0" max="100"> <span class="muted small">MB</span></span></div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('sharepoint')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.sharepoint">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('sharepoint')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.sharepoint">i</span>
             </div>
           </div>
         </details>
@@ -2101,7 +2109,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-planner">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.planner.title">Planner</b><span class="muted small zf" id="q-planner-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe">
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.planner.urls.title"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.planner.urls.i">i</span></span><span></span></div>
           <form class="addr-add" id="pl-add" onsubmit="event.preventDefault(); addrAdd('planner')" autocomplete="off">
@@ -2113,7 +2121,7 @@ details.rechte p{margin:6px 0}
           <div id="pl-list" class="addr-tree"></div>
           <div class="aktionen">
             <span class="small muted" id="pl-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('planner_legacy')" data-i18n="settings.planner.legacy" data-i18n-title="settings.planner.legacy.i">Alte Kommentare neu lesen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('planner_legacy')" data-i18n="settings.planner.legacy" data-i18n-title="settings.planner.legacy.i">Alte Kommentare neu lesen</button>
           </div>
         </div>
         <details class="erweitert"><summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><span data-i18n="settings.advanced">Erweitert</span></summary>
@@ -2122,7 +2130,7 @@ details.rechte p{margin:6px 0}
             <div class="feldzeile "><span class="bez"><span data-i18n="settings.planner_sweep_hours"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.planner_sweep_hours.i">i</span></span><span><input type="number" id="c-planner_sweep_hours" min="0" max="8760"> <span class="muted small" data-i18n="settings.planner_sweep_hours.unit">Stunden</span></span></div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('planner')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.planner">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('planner')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.planner">i</span>
             </div>
           </div>
         </details>
@@ -2131,7 +2139,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-todo">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.todo.title">To Do</b><span class="muted small zf" id="q-todo-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <div class="gruppe">
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.todo.rules"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.todo.rules.i">i</span></span><span class="small muted" id="todo-state"></span></div>
           <div class="feldzeile breit">
@@ -2140,8 +2148,8 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="todo-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('todo')" data-i18n="settings.todo.sync">Listen abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste('todo')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('todo')" data-i18n="settings.todo.sync">Listen abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('todo')" data-i18n="plan.open">Exportliste anzeigen</button>
           </div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.i">i</span></span><select id="c-cadence-todo"><option value="always" data-i18n="cadence.always"></option><option value="daily" data-i18n="cadence.daily"></option><option value="weekly" data-i18n="cadence.weekly"></option><option value="monthly" data-i18n="cadence.monthly"></option></select></div>
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.cadence.overrides.todo"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.cadence.overrides.todo.i">i</span></span><span class="small muted" id="todo-abw-state"></span></div>
@@ -2155,7 +2163,7 @@ details.rechte p{margin:6px 0}
           <div class="gruppe">
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('todo')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.todo">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('todo')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.todo">i</span>
             </div>
           </div>
         </details>
@@ -2164,7 +2172,7 @@ details.rechte p{margin:6px 0}
 
     <details class="quelle-einst" id="q-onenote">
       <summary><span class="pfeil" data-ikon="rechts" data-ikon-klasse="klein"></span><b data-i18n="settings.onenote.title">OneNote</b><span class="muted small zf" id="q-onenote-zf"></span></summary>
-      <div class="qinhalt">
+      <div class="qinhalt" data-needs-access="group">
         <p class="sub" data-i18n="settings.onenote.note"></p>
         <div class="gruppe">
           <div class="feldzeile "><span class="bez"><span data-i18n="settings.onenote.rules"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.onenote.rules.i">i</span></span><span class="small muted" id="on-state"></span></div>
@@ -2174,8 +2182,8 @@ details.rechte p{margin:6px 0}
           </div>
           <div class="aktionen">
             <span class="small muted" id="on-msg"></span>
-            <button class="mini" onclick="gleicheOrdnerAb('onenote')" data-i18n="settings.onenote.sync">Notizbuchliste abgleichen</button>
-            <button class="mini" onclick="zeigeExportliste('onenote')" data-i18n="plan.open">Exportliste anzeigen</button>
+            <button class="mini" data-needs-access onclick="gleicheOrdnerAb('onenote')" data-i18n="settings.onenote.sync">Notizbuchliste abgleichen</button>
+            <button class="mini" data-stays-on onclick="zeigeExportliste('onenote')" data-i18n="plan.open">Exportliste anzeigen</button>
           </div>
         </div>
         <div class="gruppe">
@@ -2187,7 +2195,7 @@ details.rechte p{margin:6px 0}
             <div class="feldzeile "><span class="bez"><span data-i18n="settings.onenote.image_max"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.onenote.image_max.i">i</span></span><span><input type="number" id="c-onenote_image_max_mb" min="0" max="100"> <span class="muted small">MB</span></span></div>
             <div class="aktionen">
               <span class="small muted"></span>
-              <button class="mini" onclick="vollSync('onenote')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.onenote">i</span>
+              <button class="mini" data-needs-access onclick="vollSync('onenote')" data-i18n="settings.full_sync">Vollständig neu synchronisieren</button><span class="info" tabindex="0" aria-label="i" data-i18n-title="settings.full_sync.i.onenote">i</span>
             </div>
           </div>
         </details>
@@ -2198,7 +2206,7 @@ details.rechte p{margin:6px 0}
   <div class="card" id="sched-karte">
     <h2 class="mit-info"><span data-i18n="sched.title">Zeitplan</span>
       <span class="info" tabindex="0" aria-label="i" data-i18n-title="sched.i">i</span></h2>
-    <div class="gruppe">
+    <div class="gruppe" id="sched-fields" data-needs-access="group">
       <div class="feldzeile "><span class="bez"><span data-i18n="sched.enabled"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="sched.enabled.i">i</span></span><input type="checkbox" id="s-enabled"></div>
       <div class="feldzeile "><span class="bez"><span data-i18n="sched.every"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="sched.every.i">i</span></span><span><input type="number" id="s-interval" min="5" step="5" value="60"> <span class="muted small" data-i18n="sched.minutes">Minuten</span></span></div>
       <div class="feldzeile "><span class="bez"><span data-i18n="sched.outlook"></span><span class="info" tabindex="0" aria-label="i" data-i18n-title="sched.outlook.i">i</span></span><input type="checkbox" id="s-outlook"></div>
@@ -2562,6 +2570,7 @@ function uebersetzeSeite(){
   });
   document.title = t('app.title');
   document.documentElement.lang = LOC;
+  if(SEAL) sealControls();           // the seal's tooltip in the new language
 }
 uebersetzeSeite();
 
@@ -3336,6 +3345,18 @@ function insightPunkt(id, zustand){
    Labels in everyday language, the technical term in the tooltip. Whoever
    looks for "chunks" or "MCP" finds it on hover; whoever does not know the
    words need not read them to understand the state. */
+/* The access in the header: a sealed profile needs none, so it says
+   that instead of a missing or expired key. */
+function drawTokenPill(s){
+  if(SEAL){ setPill('token', '', t('pill.token.sealed'), t('pill.token.sealed.tip')); return; }
+  var tok = s.token, tokTip = t('pill.token.tip');
+  if(tok.account) tokTip += '\n' + tok.account;
+  if(!tok.present) setPill('token','err', t('pill.token.missing'), tokTip);
+  else if(tok.expired) setPill('token','err', t('pill.token.expired'), tokTip);
+  else if(tok.missing && tok.missing.length) setPill('token','warn', t('pill.token.scopes'), tokTip);
+  else if(tok.expires_in_minutes != null) setPill('token','ok', t('pill.token.left', {rest: restzeit(tok.expires_in_minutes)}), tokTip);
+  else setPill('token','ok', t('pill.token.set'), tokTip);
+}
 function setPill(id, cls, text, tip){
   el('p-' + id).className = 'dot ' + cls;
   el('p-' + id + '-t').textContent = text;
@@ -3360,13 +3381,7 @@ function renderStatus(s){
   if(s.config) KONFIG = s.config; else s.config = KONFIG || {};
   S = s;
 
-  var tok = s.token, tokTip = t('pill.token.tip');
-  if(tok.account) tokTip += '\n' + tok.account;
-  if(!tok.present) setPill('token','err', t('pill.token.missing'), tokTip);
-  else if(tok.expired) setPill('token','err', t('pill.token.expired'), tokTip);
-  else if(tok.missing && tok.missing.length) setPill('token','warn', t('pill.token.scopes'), tokTip);
-  else if(tok.expires_in_minutes != null) setPill('token','ok', t('pill.token.left', {rest: restzeit(tok.expires_in_minutes)}), tokTip);
-  else setPill('token','ok', t('pill.token.set'), tokTip);
+  drawTokenPill(s);
 
   var o = s.ollama;
   // Disabled is not an error but a decision – hence gray instead of red,
@@ -3459,8 +3474,10 @@ function renderStatus(s){
   fuelleEinstellungen(s.config);
 
   var busy = s.jobs.busy;
-  el('btn-run').disabled = busy;
-  el('btn-run-erst').disabled = busy;
+  // The seal was asked before the first status: the first drawing greys
+  // what asks Microsoft, later changes go through sealApply.
+  if(first) sealControls();
+  runButtons(busy);
   el('btn-cancel').classList.toggle('hide', !busy);
   zeigeFortschritt(s.jobs);
   laufVerfolgen(s.jobs, first);
@@ -3541,10 +3558,13 @@ function neuesteZeit(s){
 }
 function zeigeArchivstand(s){
   var stand = neuesteZeit(s), leer = !stand;
-  el('erststart').classList.toggle('hide', !leer);
-  el('stand-knoepfe').classList.toggle('hide', leer);
-  el('stand-titel').textContent = leer ? t('stand.title.empty')
-                                       : t('stand.title', {when: fmt(stand)});
+  // Sealed, even an empty archive has no first start to walk: the update
+  // button stands greyed instead, like the Microsoft sources below it.
+  el('erststart').classList.toggle('hide', !leer || !!SEAL);
+  el('stand-knoepfe').classList.toggle('hide', leer && !SEAL);
+  el('stand-titel').textContent = (leer ? t('stand.title.empty')
+                                        : t('stand.title', {when: fmt(stand)})) +
+    (SEAL ? ' · ' + t('stand.sealed', {since: SEAL.since ? fmt(SEAL.since) : '–'}) : '');
   // Step one of the first start is done once the access is valid.
   var tok = s.token || {};
   var ok = !!(tok.present && tok.valid && !tok.expired);
@@ -8937,7 +8957,7 @@ function orgSeniorityDraw(){
       return '<span class="org-sen-key"><i class="org-sen-' + k + '"></i>' + esc(t('org.sen.key.' + k)) + '</span>';
     }).join('') : '') +
     '<span class="rechts"></span><button class="mini" onclick="orgReviewOpen(\'unassigned\')">' + esc(t('org.sen.review')) + '</button>' +
-    '<button class="mini" onclick="orgModelOpen()">' + esc(t('org.sen.model')) + '</button></div>';
+    '<button class="mini" data-stays-on onclick="orgModelOpen()">' + esc(t('org.sen.model')) + '</button></div>';
   html += '<div class="org-sen-rows">' + rows.map(function(x){
     var w = x.count ? Math.max(0.5, x.count / max * 100) : 0;
     var parts = x.parts.filter(function(p){ return p[1]; }).map(function(p){
@@ -9725,7 +9745,7 @@ function bilanzZeile(e, b){
     '<div class="text"><b>' + esc(t(e.titel)) + '</b>' +
     '<span><span class="dot ' + satz.dot + '"></span>' + esc(satz.text) + '</span></div>' +
     (b ? '<span class="wann">' + esc(t('ana.check.when', {when: fmt(b.geprueft)})) + '</span>' : '') +
-    (offen ? '<button class="mini" onclick="holeQuelle(' + lauf + ')">' +
+    (offen ? '<button class="mini"' + needsAccess() + ' onclick="holeQuelle(' + lauf + ')">' +
              esc(t('ana.check.fetch')) + '</button>' : '') +
     '</div>';
   var details = (b && b.zeilen || []).slice(0, 30);
@@ -9778,8 +9798,10 @@ function archivSatz(z){
 function archivKnoepfe(z){
   var q = jsArg(z.quelle);
   function knopf(aktion, key){
-    return '<button class="mini" onclick="archivAktion(&quot;' + aktion + '&quot;, ' + q + ')">' +
-      esc(t(key)) + '</button>';
+    // Fetching again and rebuilding ask Microsoft; the marks stay local.
+    var asks = aktion === 'nachholen' || aktion === 'neu-aufbauen';
+    return '<button class="mini"' + (asks ? needsAccess() : '') +
+      ' onclick="archivAktion(&quot;' + aktion + '&quot;, ' + q + ')">' + esc(t(key)) + '</button>';
   }
   var k = [];
   // The findings window only while there is a finding to show: what was
@@ -9909,7 +9931,7 @@ function evidenceFindings(){
     }) +
     '<div class="row modal-fuss">' +
     Object.keys(sources).map(function(q){
-      return '<button class="ghost" onclick="closeWizard(\'evidence-findings\'); archivAktion(&quot;nachholen&quot;, &quot;' + q + '&quot;)">' +
+      return '<button class="ghost"' + needsAccess() + ' onclick="closeWizard(\'evidence-findings\'); archivAktion(&quot;nachholen&quot;, &quot;' + q + '&quot;)">' +
         esc(t('ana.evidence.fetch', {source: t(ARCHIV_TITEL[q] || q)})) + '</button>';
     }).join('') +
     ((n.changed || []).length ? '<button class="ghost" onclick="evidenceAccept()">' + esc(addrText('ana.evidence.accept', {n: (n.changed || []).length})) + '</button>' : '') +
@@ -10206,9 +10228,13 @@ function drawCheckSources(){
   var button = el('ana-check');
   if(button){
     var none = !checkRowsChosen().length;
+    sealOwnRule(button);
     button.disabled = none;
     button.title = none ? t('ana.check.pick.empty') : '';
   }
+  // A sealed profile asks Microsoft nothing: rows and button stay, greyed.
+  var card = el('ana-check-karte');
+  if(card) sealControls(card);
 }
 function checkSourceToggle(source, on){
   var chosen = ((KONFIG || {}).check_sources || []).filter(function(q){ return q !== source; });
@@ -11648,6 +11674,7 @@ function abwFuellen(quelle, kad){
     tab.appendChild(abwZeile(pfad, kad[k]));
   });
   abwStand(quelle);
+  sealFields(tab);
 }
 function abwLesen(quelle){
   var abw = {};
@@ -12393,7 +12420,7 @@ function addrSelectsApply(){
   ADDR_SELECTS = [];
 }
 function addrSync(url, action){
-  return url ? '<button type="button" class="mini" onclick="' + action + '(' + jsArg(url) + ')">' +
+  return url ? '<button type="button" class="mini"' + needsAccess() + ' onclick="' + action + '(' + jsArg(url) + ')">' +
     esc(t('cadence.sync_now')) + '</button>' : '<span class="addr-gap"></span>';
 }
 function addrX(title, action){
@@ -12543,6 +12570,7 @@ function spDraw(){
   }
   box.innerHTML = html + spStrayRows();
   addrSelectsApply();
+  sealFields(box);
 }
 
 /* ---- the flat lists: the sites whose pages are exported, the boards ---- */
@@ -12624,10 +12652,11 @@ function addrDraw(kind){
       (name !== r.url ? '<span class="addr-note">' + esc(r.url) + '</span>' : '');
     return addrRow(0, 'addr-head', title,
       addrSelect(a.list + '-k-' + i, r.cad, null, 'addrSet(' + q + ', ' + i + ', this.value)') +
-      '<button type="button" class="mini" onclick="addrSyncNow(' + q + ', ' + jsArg(r.url) + ')">' + esc(t('cadence.sync_now')) + '</button>' +
+      '<button type="button" class="mini"' + needsAccess() + ' onclick="addrSyncNow(' + q + ', ' + jsArg(r.url) + ')">' + esc(t('cadence.sync_now')) + '</button>' +
       addrX(t('sp.remove.folder'), 'addrRemove(' + q + ', ' + i + ')'));
   }).join('') + '</div>' : '';
   addrSelectsApply();
+  sealFields(box);
 }
 
 /* The tree's and the lists' controls save at once, like every setting
@@ -12808,7 +12837,7 @@ function fuelleNotizbuchTabelle(nb, kad){
         ? '<select>' + optionen.map(function(o){
             return '<option value="' + o + '"' + (o === kadenz ? ' selected' : '') +
               '>' + esc(t('cadence.' + o)) + '</option>'; }).join('') + '</select>' +
-          '<button class="mini">' + esc(t('cadence.sync_now')) + '</button>'
+          '<button class="mini"' + needsAccess() + '>' + esc(t('cadence.sync_now')) + '</button>'
         : '');
     if(e.an){
       zeile.querySelector('select').onchange = speichereEinstellungen;
@@ -12819,6 +12848,7 @@ function fuelleNotizbuchTabelle(nb, kad){
     }
     tab.appendChild(zeile);
   });
+  sealFields(tab);
 }
 
 var ABGLEICH = {
@@ -13018,7 +13048,7 @@ function planFenster(){
   oeffneEigenes('plan', modalKopf(t('plan.title'), 'plan') + koerper +
     modalFuss({text: t(planQuelle === 'calendar' ? 'settings.calendars.sync'
                        : planQuelle === 'onenote' ? 'settings.onenote.sync' : 'folders.sync'),
-               tun: 'planAbgleichen(&quot;' + planQuelle + '&quot;)'}));
+               tun: 'planAbgleichen(&quot;' + planQuelle + '&quot;)', needsAccess: true}));
   if(p && p.ok !== false) planListen();
 }
 
@@ -13229,7 +13259,7 @@ function modalKopf(titel, kind, info, extra){
    eye has to check it twice. */
 function modalFuss(primaer, sekundaer, anhang){
   return '<div class="row modal-fuss">' +
-    '<button class="act" onclick="' + primaer.tun + '">' + esc(primaer.text) + '</button>' +
+    '<button class="act"' + (primaer.needsAccess ? needsAccess() : '') + ' onclick="' + primaer.tun + '">' + esc(primaer.text) + '</button>' +
     (sekundaer ? '<button class="ghost" onclick="' + sekundaer.tun + '">' +
                  esc(sekundaer.text) + '</button>' : '') +
     (anhang || '') + '</div>';
@@ -13418,6 +13448,119 @@ function accessRelease(){
     zugangNeu();
   });
 }
+/* A profile done with Microsoft (GET/PUT/DELETE /access/seal): asked
+   once at the start and after every change. While sealed, the access card
+   says so and offers nothing but lifting the seal; everything else that
+   would ask Microsoft stays in its place, greyed, with the seal as its
+   tooltip – the server refuses all of it anyway, so nothing that can only
+   end in a refusal is clickable. */
+var SEAL = null;
+/* What asks Microsoft carries `data-needs-access`: a control on its own,
+   or – with the value "group" – a block whose every field goes with it
+   (a source's card, the schedule). Markup drawn later takes the state at
+   once through needsAccess(); sealControls() turns what is on the page
+   when the seal changes, and after every status round. A control another
+   rule already holds disabled is left to that rule (`data-sealed` marks
+   only what the seal itself turned off), and its own tooltip comes back
+   when the seal is lifted. */
+function needsAccess(){
+  return ' data-needs-access' + (SEAL ? ' disabled data-sealed data-title-own="" title="' + esc(t('wizard.seal.off')) + '"' : '');
+}
+function sealTitle(x, on){
+  if(on){
+    if(!x.hasAttribute('data-title-own')) x.setAttribute('data-title-own', x.title || '');
+    x.title = t('wizard.seal.off');
+  } else if(x.hasAttribute('data-title-own')){
+    x.title = x.getAttribute('data-title-own');
+    x.removeAttribute('data-title-own');
+  }
+}
+function sealDisable(x, on){
+  if(on && !x.disabled){ x.disabled = true; x.setAttribute('data-sealed', ''); }
+  else if(!on && x.hasAttribute('data-sealed')){ x.disabled = false; x.removeAttribute('data-sealed'); }
+}
+/* A control with a rule of its own (the run in progress, a choice still
+   missing) hands the seal its state back first, sets its own, and lets
+   the seal go on top again. */
+function sealOwnRule(x){
+  sealDisable(x, false);
+  sealTitle(x, false);
+}
+function sealControls(root){
+  var on = !!SEAL;
+  Array.prototype.forEach.call((root || document).querySelectorAll('[data-needs-access]'), function(x){
+    sealTitle(x, on);
+    if(x.getAttribute('data-needs-access') !== 'group'){ sealDisable(x, on); return; }
+    x.classList.toggle('sealed-off', on);
+    sealFields(x);
+  });
+}
+/* Every field of a group – also one a group's own drawing adds later, which
+   calls this on its box. The group's tooltip speaks for its fields; a
+   field's own one would cover it, so it steps aside while sealed. What
+   only shows something (`data-stays-on`: an export list, the role model)
+   works on, with an empty tooltip of its own so the group's does not
+   claim it. */
+function sealFields(box){
+  var on = !!SEAL;
+  Array.prototype.forEach.call(box.querySelectorAll('input, select, textarea, button'), function(c){
+    if(c.hasAttribute('data-stays-on')){ if(!c.title) c.title = ''; return; }
+    sealDisable(c, on);
+    sealTitle(c, on);
+  });
+}
+/* The update button: held while a run is on, sealed on top. */
+function runButtons(busy){
+  ['btn-run', 'btn-run-erst'].forEach(function(id){
+    var b = el(id);
+    sealOwnRule(b);
+    b.disabled = busy;
+  });
+  sealControls(el('stand-karte'));
+}
+function sealLoad(){
+  return api(API + '/access/seal').then(function(r){
+    if(!r || r.ok === false) return;
+    sealApply(r.sealed || null);
+  }).catch(function(){});
+}
+function sealApply(seal){
+  var before = JSON.stringify(SEAL);
+  SEAL = seal;
+  if(JSON.stringify(SEAL) === before) return;
+  if(!S) return;                   // the first drawing reads SEAL itself
+  zugangNeu();
+  drawTokenPill(S);
+  zeigeArchivstand(S);
+  sealControls();
+  runButtons(!!(S.jobs && S.jobs.busy));
+  drawCheckSources();
+}
+function sealLine(){
+  return '<div class="row small" id="access-seal" style="align-items:center;gap:8px;margin:10px 0 4px">' +
+    '<span class="dot"></span><span>' + esc(t('wizard.seal.state', {when: SEAL.since ? fmt(SEAL.since) : '–'})) + '</span>' +
+    infoZeichen('wizard.seal.state.i') +
+    '<button class="ghost klein" onclick="sealLift()">' + esc(t('wizard.seal.lift')) + '</button></div>';
+}
+function sealOffer(){
+  return '<div class="row small" id="access-seal-offer" style="align-items:center;gap:8px;margin:14px 0 0">' +
+    '<button class="ghost klein" onclick="sealSet()">' + esc(t('wizard.seal.do')) + '</button>' +
+    infoZeichen('wizard.seal.do.i') + '</div>';
+}
+function sealSet(){
+  if(SEAL || !confirm(t('wizard.seal.ask'))) return;
+  schicke('PUT', API + '/access/seal', {}).then(function(r){
+    if(!r || r.ok === false){ apiFehler(r); return; }
+    sealApply(r.sealed || null);
+  });
+}
+function sealLift(){
+  if(!SEAL || !confirm(t('wizard.seal.lift.ask'))) return;
+  entferne(API + '/access/seal').then(function(r){
+    if(r && r.ok === false){ apiFehler(r); return; }
+    sealApply(null);
+  });
+}
 function zeichneZugang(){
   var kasten = document.getElementById('zugang-inhalt');
   if(!kasten || !S) return;
@@ -13431,9 +13574,9 @@ function zeichneZugang(){
   var feld = document.getElementById('tok');       // rescue what was already pasted
   var eingabe = feld ? feld.value : '';
   var login = (KONFIG && KONFIG.auth_mode) === 'login';
-  kasten.innerHTML = '<p class="sub">' +
-    t(login ? 'wizard.login.intro' : 'wizard.token.intro') + '</p>' +
-    modusWahl() + accessAccountLine() + (login ? loginTeil() : schluesselTeil());
+  kasten.innerHTML = SEAL ? sealLine() + accessAccountLine() :
+    '<p class="sub">' + t(login ? 'wizard.login.intro' : 'wizard.token.intro') + '</p>' +
+    modusWahl() + accessAccountLine() + (login ? loginTeil() : schluesselTeil()) + sealOffer();
   var neu = document.getElementById('tok');
   if(neu && eingabe) neu.value = eingabe;
   zugangStand = kennung;
@@ -13590,8 +13733,7 @@ function refresh(){
   // On the very first round everything else comes along – the requests go
   // out together and the page draws when all of them are in. After that
   // only the status, which is what the polling is for.
-  var vorab = KONFIG ? [Promise.resolve(), Promise.resolve(), Promise.resolve()]
-                     : [ladeKonfig(), ladeUmgebung(), ladeBestand()];
+  var vorab = KONFIG ? [] : [ladeKonfig(), ladeUmgebung(), ladeBestand(), sealLoad()];
   var stand = api(API + '/status');
   return Promise.all(vorab.concat([stand]))
     .then(function(alles){ return renderStatus(alles[alles.length - 1]); });

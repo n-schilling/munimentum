@@ -181,7 +181,7 @@ Changing a path moves nothing: **Munimentum never moves your data** — copy the
 folders yourself, then set the paths. More than one account means more than one
 profile, created from *Settings › Profiles*; the app asks on start which to
 open, each refuses another mailbox than its first until *Release binding*,
-nothing crosses between them, and deleting the folders leaves nothing behind.
+nothing crosses between them, and deleting the folders leaves nothing behind. Done with a mailbox? *Seal profile* under *Settings › Microsoft Access*: it asks Microsoft nothing more – what would stays greyed, its tooltip names the seal – the archive stays searchable, and *Lift seal* opens it again.
 
 ## From source
 

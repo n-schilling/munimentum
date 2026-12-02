@@ -2992,6 +2992,8 @@ function mk(id){ return {id: id, innerHTML: '', textContent: '', className: '', 
   attrs: {},
   setAttribute: function(k, v){ this.attrs[k] = String(v); },
   getAttribute: function(k){ return k in this.attrs ? this.attrs[k] : null; },
+  hasAttribute: function(k){ return k in this.attrs; },
+  removeAttribute: function(k){ delete this.attrs[k]; },
   focus: function(){ global.document.activeElement = this; },
   select: function(){},          // der Rückfall beim Kopieren markiert das Feld
   querySelector: function(){ return null; },
@@ -4751,6 +4753,102 @@ setTimeout(function(){
 
 def test_the_access_card_names_the_bound_mailbox_and_releases_it():
     _in_node(CHECK_ACCESS_ACCOUNT)
+
+
+# A sealed profile: the access card says so and offers only lifting it,
+# the Build archive door shows no Microsoft source and no update button,
+# the completeness check no run – and sealing again brings it all back.
+CHECK_SEAL = GRUNDZUSTAND + """
+var seal = {since: '2026-12-02T09:00:00Z'}, sent = [];
+global.confirm = function(){ return true; };
+global.fetch = function(path, opts){
+  var p = String(path), method = (opts && opts.method) || 'GET';
+  if(p.indexOf('/api/v1/access/seal') === 0 && method !== 'GET') sent.push(method);
+  if(p.indexOf('/api/v1/access/seal') === 0 && method === 'DELETE'){
+    seal = null;
+    return Promise.resolve({status: 204, json: function(){ return Promise.resolve({}); }});
+  }
+  if(p.indexOf('/api/v1/access/seal') === 0 && method === 'PUT') seal = {since: '2026-12-03T09:00:00Z'};
+  return Promise.resolve({json: function(){
+    if(p.indexOf('/api/v1/access/seal') === 0) return Promise.resolve({sealed: seal});
+    return Promise.resolve(statusGeruest());
+  }});
+};
+function hidden(id){ return document.getElementById(id).classList.contains('hide'); }
+// What the markup marks as asking Microsoft: the update button, a source's
+// card with a chip and its gear inside, one control another rule already
+// holds disabled, and the completeness check's button in its card.
+function marked(id, value){ var n = document.getElementById(id); n.setAttribute('data-needs-access', value || ''); return n; }
+var run = marked('btn-run'), card = marked('qk-outlook', 'group'), held = marked('held-by-its-rule');
+var check = marked('ana-check');
+var chip = mk('chip'), gear = mk('gear');
+gear.title = 'Configure';
+held.disabled = true; held.title = 'its own reason';
+card.querySelectorAll = function(){ return [chip, gear]; };
+document.getElementById('ana-check-karte').querySelectorAll = function(){ return [check]; };
+document.getElementById('stand-karte').querySelectorAll = function(){ return [run]; };
+document.querySelectorAll = function(sel){
+  return sel === '[data-needs-access]' ? [run, card, held, check] : [];
+};
+function buttons(html){ return html.split('<button').slice(1); }
+setTimeout(function(){
+  var possible = PRUEFUNGEN.filter(checkSourcePossible)[0].quelle;
+  KONFIG = Object.assign({}, KONFIG, {auth_mode: 'token', check_sources: [possible]});
+  sealLoad().then(function(){
+    var tip = t('wizard.seal.off');
+    // Greyed in its place, not hidden: the update button stands even on the
+    // skeleton's empty archive, the first start's steps do not.
+    pruefe(!hidden('stand-knoepfe') && hidden('erststart'), 'update button gone or first start shown');
+    pruefe(run.disabled && run.title === tip, 'update button not greyed with the seal');
+    pruefe(card.classList.contains('sealed-off') && card.title === tip, 'Microsoft source not greyed');
+    pruefe(chip.disabled && gear.disabled && gear.title === tip, 'fields of a sealed source still usable');
+    pruefe(!document.getElementById('qk-upload').classList.contains('sealed-off'), 'files added by hand greyed too');
+    pruefe(check.disabled && check.title === tip && !hidden('ana-check'), 'completeness check not greyed');
+    pruefe(held.disabled && held.title === tip, 'held control without the seal tooltip');
+    // Drawn later, drawn sealed: fetching again asks Microsoft, a mark does not.
+    var row = {quelle: 'outlook', fehlt: 2, fremd: 1, unvollstaendig: 0, verloren: 0, beiseite: 0, stand: 'ganz'};
+    var b = buttons(archivKnoepfe(row));
+    var fetch = b.filter(function(x){ return x.indexOf('nachholen') >= 0; })[0];
+    var aside = b.filter(function(x){ return x.indexOf('beiseitelegen') >= 0; })[0];
+    pruefe(fetch.indexOf(' disabled') >= 0 && fetch.indexOf(esc(tip)) >= 0, 'fetch again offered: ' + fetch);
+    pruefe(aside.indexOf(' disabled') < 0, 'a local mark greyed: ' + aside);
+    pruefe(needsAccess().indexOf(' disabled') > 0, 'drawn markup not sealed');
+    pruefe(document.getElementById('p-token-t').textContent === t('pill.token.sealed'), 'header still asks for access');
+    var said = t('stand.sealed', {since: fmt(SEAL.since)});
+    pruefe(document.getElementById('stand-titel').textContent.indexOf(said) > 0, 'title says nothing');
+    tab('einstellungen');
+    setTimeout(function(){
+      var karte = document.getElementById('zugang-inhalt');
+      pruefe(karte.innerHTML.indexOf('sealLift()') >= 0, 'no way to lift');
+      pruefe(karte.innerHTML.indexOf('sealSet()') < 0 && karte.innerHTML.indexOf('id="tok"') < 0,
+             'a sealed card still offers access');
+      sealLift();
+      setTimeout(function(){
+        pruefe(sent.join() === 'DELETE', 'lift not sent: ' + sent);
+        pruefe(!run.disabled && run.title === '', 'update button not back');
+        pruefe(!card.classList.contains('sealed-off') && card.title === '', 'source still greyed');
+        pruefe(!chip.disabled && !gear.disabled && gear.title === 'Configure', 'fields not back as they were');
+        pruefe(!check.disabled && check.title === '', 'completeness check not back');
+        pruefe(held.disabled && held.title === 'its own reason', 'the seal took what its own rule holds');
+        pruefe(buttons(archivKnoepfe(row)).join().indexOf(' disabled') < 0, 'fetch again still greyed');
+        pruefe(!hidden('erststart'), 'first start not back after lifting');
+        pruefe(karte.innerHTML.indexOf('sealSet()') >= 0, 'no way to seal');
+        sealSet();
+        setTimeout(function(){
+          pruefe(sent.join() === 'DELETE,PUT', 'seal not sent: ' + sent);
+          pruefe(run.disabled && card.classList.contains('sealed-off') && SEAL &&
+                 SEAL.since === '2026-12-03T09:00:00Z', 'not sealed again');
+          console.log('OK');
+        }, 20);
+      }, 20);
+    }, 20);
+  });
+}, 20);
+"""
+
+
+def test_a_sealed_profile_offers_microsoft_nothing_and_lifts_its_seal():
+    _in_node(CHECK_SEAL)
 
 
 def test_assistent_bietet_beide_anmeldewege():

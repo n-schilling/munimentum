@@ -1,15 +1,14 @@
-## New in 16.1.0
+## New in 16.2.0
 
-- **A profile keeps its mailbox**: it remembers the account of its first key
-  or sign-in and refuses a key, a sign-in or a run of another mailbox – so
-  nothing of another mailbox lands in this archive by mistake.
-- **Shown and released in Settings › Microsoft Access**: the card names the
-  mailbox the profile belongs to; *Release binding* lets it take another.
+- **Seal a profile you are done with**: *Seal profile* under *Settings ›
+  Microsoft Access* stops it from asking Microsoft anything; the archive
+  stays searchable.
+- **Greyed, not gone**: everything that would ask Microsoft stays in its
+  place, greyed, and its tooltip names the seal; *Lift seal* opens it again.
 
 ## Upgrading
 
-A profile's first start after this update binds it to the account its
-current key or sign-in names, and says so in the log.
+Nothing happens once after this update.
 
 Skipping releases is fine: whatever an older release does once after an
 update, the first run does too. What changes for scripts against the

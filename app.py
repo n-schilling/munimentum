@@ -1853,6 +1853,8 @@ class Scheduler(threading.Thread):
             return
         if not due_now(self.last_run, plan.get("interval_minutes", 60), time.time()):
             return
+        if auth.sealed(HEIM):
+            return                      # a sealed profile has no schedule
         self.last_run = time.time()
         token = read_token()
         st = token_status(token)
@@ -2188,7 +2190,8 @@ class App:
         # working day. Whoever wants to replace it anyway clicks the token
         # tile at the top.
         wizard = None
-        if not tok["valid"] or jobs["token_expired"]:
+        sealed = auth.sealed(HEIM)      # a sealed profile needs no access
+        if not sealed and (not tok["valid"] or jobs["token_expired"]):
             wizard = "token"
         elif not oll.get("disabled") and (not oll["running"] or not oll["has_model"]):
             wizard = "ollama"
@@ -2214,7 +2217,7 @@ class App:
                     if k in ("running", "url", "error")},
             "profile": profil_zustand(),
             "schedule_next": (datetime.fromtimestamp(nxt).isoformat(timespec="seconds")
-                              if nxt and plan.get("enabled") else None),
+                              if nxt and plan.get("enabled") and not sealed else None),
             "wizard": wizard,
             "update": {k: self._update.get(k) for k in
                        ("status", "latest", "url", "newer", "ahead", "error", "retry_at")},
@@ -2497,6 +2500,10 @@ class App:
         # what lets the runner skip the index afterwards.
         ausgelassen = {}                 # step key -> why it will not run
         braucht_zugang = steps_mod.braucht_zugang(angefragt)
+        # A sealed profile asks Microsoft nothing more: whatever needs the
+        # access is refused whole, the local steps run as ever.
+        if braucht_zugang and auth.sealed(HEIM):
+            return False, {"k": "srv.profile.sealed", "v": {}}
         token = read_token() if braucht_zugang else ""
         # In login mode the on-disk cache carries the run – a pasted key is
         # then unnecessary, and its absence must not prevent a run.
@@ -2813,6 +2820,9 @@ ROUTEN_V1 = (
     ("DELETE", "/api/v1/access/session", api_app.abmelden),
     ("GET", "/api/v1/access/account", api_app.access_account),
     ("DELETE", "/api/v1/access/account", api_app.access_account_release),
+    ("GET", "/api/v1/access/seal", api_app.access_seal),
+    ("PUT", "/api/v1/access/seal", api_app.access_seal_set),
+    ("DELETE", "/api/v1/access/seal", api_app.access_seal_lift),
     ("DELETE", "/api/v1/access/notice", api_app.hinweis_weg),
     ("GET", "/api/v1/profiles", api_app.profile),
     ("POST", "/api/v1/profiles", api_app.profil_anlegen),

@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import api
 import correspondents
+import evidence
 import folders
 import i18n
 from api import Ablehnung
@@ -273,6 +274,7 @@ def token(h, _p, _q, data):
 
 
 def token_speichern(h, data):
+    _refuse_when_sealed(h)
     token = h.M.normalize_token(data.get("token"))
     if not token:
         raise Ablehnung(400, "srv.token.empty")
@@ -298,6 +300,7 @@ def token_speichern(h, data):
 
 
 def anmelden(h, _p, _q, _data):
+    _refuse_when_sealed(h)
     ok, daten = h.app.login_starten()
     if not ok:
         raise Ablehnung(500, "srv.login.failed",
@@ -321,6 +324,43 @@ def access_account_release(h, _p, _q, _data):
         raise Ablehnung(404, "srv.account.none")
     h.app.jobs.logk("srv.account.released", "warn")
     return api.leer()
+
+
+def access_seal(h, _p, _q, _data):
+    """GET /access/seal: whether this profile is sealed, and since when."""
+    return api.json({"sealed": h.M.auth.sealed(h.M.HEIM)})
+
+
+def access_seal_set(h, _p, _q, _data):
+    """PUT /access/seal: seal the profile – no step that asks Microsoft
+    runs any more, the archive stays as it is (auth.sealed). 201 when the
+    seal is new, 200 when it stood already. Not while a run is on: it may
+    be one that asks Microsoft, and the chain is written by runs too."""
+    if h.app.jobs.busy:
+        raise Ablehnung(409, "srv.busy")
+    seal, new = h.M.auth.seal(h.M.HEIM)
+    if not new:
+        return api.json({"sealed": seal})
+    evidence.mark(h.M.BASE, "sealed")
+    h.app.jobs.logk("srv.seal.set", "ok")
+    return api.json({"sealed": seal}, 201, {"Location": "/api/v1/access/seal"})
+
+
+def access_seal_lift(h, _p, _q, _data):
+    """DELETE /access/seal: the keeper lifts the seal; the next run asks
+    Microsoft again, with the access as it stands."""
+    if h.app.jobs.busy:
+        raise Ablehnung(409, "srv.busy")
+    if not h.M.auth.unseal(h.M.HEIM):
+        raise Ablehnung(404, "srv.seal.none")
+    evidence.mark(h.M.BASE, "unsealed")
+    h.app.jobs.logk("srv.seal.lifted", "warn")
+    return api.leer()
+
+
+def _refuse_when_sealed(h):
+    if h.M.auth.sealed(h.M.HEIM):
+        raise Ablehnung(409, "srv.profile.sealed")
 
 
 def abmelden(h, _p, _q, _data):
@@ -443,6 +483,9 @@ ROUTEN = (
     ("DELETE", "/api/v1/access/session", abmelden),
     ("GET", "/api/v1/access/account", access_account),
     ("DELETE", "/api/v1/access/account", access_account_release),
+    ("GET", "/api/v1/access/seal", access_seal),
+    ("PUT", "/api/v1/access/seal", access_seal_set),
+    ("DELETE", "/api/v1/access/seal", access_seal_lift),
     ("DELETE", "/api/v1/access/notice", hinweis_weg),
     ("GET", "/api/v1/profiles", profile),
     ("POST", "/api/v1/profiles", profil_anlegen),

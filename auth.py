@@ -466,28 +466,82 @@ def bound_address(home):
     return (bound_account(home) or {}).get("account") or None
 
 
-def bind_account(home, ident, since=None):
-    """Bind the profile to `ident` (`since` kept when the binding only
-    takes a renamed address); returns the binding."""
+def _write_profile_file(home, name, data):
+    """A small state file of the profile folder, written whole or not at all."""
     import json
-
-    import profile_db
-    data = {"tid": ident.get("tid"), "oid": ident.get("oid"), "account": ident.get("account"),
-            "since": since or profile_db.now()}
-    path = Path(home) / BINDING_FILE
+    path = Path(home) / name
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, path)
     return data
 
 
-def release_account(home):
-    """Undo the binding; True when there was one."""
+def _remove_profile_file(home, name):
+    """Remove a state file of the profile folder; True when there was one."""
     try:
-        (Path(home) / BINDING_FILE).unlink()
+        (Path(home) / name).unlink()
     except FileNotFoundError:
         return False
     return True
+
+
+def bind_account(home, ident, since=None):
+    """Bind the profile to `ident` (`since` kept when the binding only
+    takes a renamed address); returns the binding."""
+    import profile_db
+    return _write_profile_file(home, BINDING_FILE, {
+        "tid": ident.get("tid"), "oid": ident.get("oid"), "account": ident.get("account"),
+        "since": since or profile_db.now()})
+
+
+def release_account(home):
+    """Undo the binding; True when there was one."""
+    return _remove_profile_file(home, BINDING_FILE)
+
+
+# --------------------------------------------------------------------------
+# A profile that no longer asks Microsoft
+#
+# The keeper seals a profile when its mailbox is done with – the person
+# left, the mailbox is to be deleted at Microsoft – and the archive is to
+# stay as it is: sealed.json in the profile folder. No step that talks to
+# Graph runs any more (App.launch, and here, in waehle_zugang, for every
+# export whatever started it), no key is taken, no sign-in begun, the
+# schedule rests. Everything local goes on: search, cases, notes, uploads,
+# the index, the archive check. Lifting the seal is the keeper's
+# deliberate act too (DELETE /access/seal); both stand in the evidence
+# chain.
+# --------------------------------------------------------------------------
+SEAL_FILE = "sealed.json"
+
+
+def sealed(home):
+    """The seal of the profile folder `home` – {"since"} – or None."""
+    import json
+    try:
+        data = json.loads((Path(home) / SEAL_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        # A file that cannot be read still says the keeper sealed: an
+        # unreadable seal must not open the profile to Microsoft again.
+        return {"since": None}
+    return {"since": data.get("since") if isinstance(data, dict) else None}
+
+
+def seal(home):
+    """Seal the profile folder `home`; an existing seal is kept as it is.
+    Returns (the seal, whether it is new)."""
+    import profile_db
+    have = sealed(home)
+    if have:
+        return have, False
+    return _write_profile_file(home, SEAL_FILE, {"since": profile_db.now()}), True
+
+
+def unseal(home):
+    """Lift the seal; True when there was one."""
+    return _remove_profile_file(home, SEAL_FILE)
 
 
 def same_account(bound, ident):
@@ -549,6 +603,10 @@ class AccountRefused(SystemExit):
     ends; no other way of access is tried in its place."""
 
 
+class ProfileSealed(SystemExit):
+    """The profile is sealed (sealed.json): no export asks Microsoft."""
+
+
 def _of_the_profile(client):
     """The client, when it acts as the profile's account (bound_account) –
     else the run ends before it reads a thing: whatever path the access
@@ -575,7 +633,12 @@ def waehle_zugang(mit_schluessel, mit_login, ausgabe=print):
     a login window: the silent cache is tried first, a pasted key is the
     fallback, and if neither carries, the run ends with a structured
     token_expired event – the app then shows its token wizard.
+
+    A sealed profile ends the run here, before any client is built.
     """
+    if sealed(settings.config_path().parent):
+        progress.event("srv.profile.sealed", "err")
+        raise ProfileSealed(2)
     gewaehlt = modus()
     if gewaehlt == "login":
         try:
