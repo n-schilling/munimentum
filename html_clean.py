@@ -97,7 +97,8 @@ def _read_tag(html, pos):
 
 def _closing(html, name, pos):
     """(start, end) of the end tag that closes a text-only element."""
-    m = re.compile(rf"</{name}(?=[{_WS}/>])", re.I).search(html, pos)
+    # ASCII: to re.I alone a dotless i is an i as well, to a browser it is not.
+    m = re.compile(rf"</{name}(?=[{_WS}/>])", re.I | re.A).search(html, pos)
     tag = m and _read_tag(html, m.start())
     return (m.start(), tag[2]) if tag else None
 

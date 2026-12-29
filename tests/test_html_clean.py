@@ -130,6 +130,18 @@ def test_markup_hidden_from_one_reading_stays_hidden_from_the_other():
         .replace("&lt;img src=x onerror=x&gt;", "")
 
 
+@pytest.mark.parametrize("html", [
+    "<title></t\u0131tle><!--</title><img src=x onerror=EVIL>-->",
+    "<title></t\u0130tle><!--</title><img src=x onerror=EVIL>-->",
+    "<style></\u017ftyle><!--</style><img src=x onerror=EVIL>-->",
+    "<iframe></\u0131frame><!--</iframe><img src=x onerror=EVIL>-->",
+])
+def test_an_end_tag_is_spelled_in_ascii(html):
+    # To a browser the first one is text; read as the end, it would hide
+    # the real one in a comment.
+    assert "EVIL" not in html_clean.clean(html)
+
+
 def test_a_tag_ends_at_its_first_bracket():
     # onenote_export puts the page's header behind "<body[^>]*>".
     out = onenote_export.seite_html(
