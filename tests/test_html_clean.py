@@ -152,6 +152,31 @@ def test_long_foreign_text_takes_no_long_time(part):
     assert time.monotonic() - start < 5
 
 
+def test_an_embedded_image_is_cleaned_with_the_page(monkeypatch):
+    # Embedding puts new values into the markup: cleaning comes after it.
+    class Client:
+        def get_bytes(self, url, **kw):
+            return b"<script>x</script>", "text/html"
+
+    url = "https://graph.microsoft.com/v1.0/chats/1/messages/2/hostedContents/3/$value"
+    monkeypatch.setattr(teams_export, "_client", Client())
+    monkeypatch.setattr(teams_export, "EMBED_IMAGES", True)
+    monkeypatch.setattr(teams_export, "IMGCACHE_DIR", None)
+    page = teams_export.render_message({"id": "1", "body": {
+        "contentType": "html", "content": f'<iframe src="{url}"></iframe><img src="{url}">'}})
+    assert "<iframe></iframe>" in page and '<img src="data:' in page
+
+
+def test_replacing_an_address_does_not_free_a_handler(monkeypatch):
+    # The src the pattern finds ends one attribute and starts in the next:
+    # replaced, the opening quote before the handler is gone.
+    monkeypatch.setattr(sharepoint_export, "_lade_bild", lambda *a: (b"x", "image/png"))
+    part = """<img alt=" src="a='https://h/" onerror=EVIL '>"""
+    assert html_clean.clean(part) == part       # harmless: the value of a
+    out = sharepoint_export.bilder_einbetten(None, part, "h", {"bilder": 0, "fehl": 0})
+    assert "data:image/png" in out and "EVIL" not in out
+
+
 def test_every_export_cleans():
     evil = "<p>ok</p><script>EVIL</script ><svg/onload=EVIL>"
     body = {"contentType": "html", "content": evil}

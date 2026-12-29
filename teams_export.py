@@ -706,9 +706,11 @@ def render_message(msg, is_reply=False, img_counter=None, lokal=None):
     if msg.get("deletedDateTime") and not (body.get("content") or "").strip():
         body_html = f"<em>{html_lib.escape(_text('export.teams.deleted_empty'))}</em>"
     elif (body.get("contentType") or "text") == "html":
-        body_html = html_clean.clean(body.get("content", ""))
+        body_html = body.get("content") or ""
         if EMBED_IMAGES:
             body_html = embed_hosted_images(body_html, img_counter)
+        # Last, so that what the embedding put in is looked at as well.
+        body_html = html_clean.clean(body_html)
     else:
         cls += " text"
         body_html = html_lib.escape(body.get("content", ""))

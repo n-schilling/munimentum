@@ -1057,7 +1057,9 @@ def bilder_einbetten(graph, html, host, zaehler, grenze=0, cache=None,
             cache[voll] = daten
         return m.group(1) + daten + m.group(3)
 
-    return _IMG_SRC.sub(ersetze, html)
+    # Cleaned once more: the pattern reads less than a browser does, and what
+    # it replaces must not move a quote.
+    return html_clean.clean(_IMG_SRC.sub(ersetze, html))
 
 
 def _marked(marks, sid, etag):
