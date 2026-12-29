@@ -165,6 +165,55 @@ def test_a_note_goes_into_the_casebook(archive_page, archive):
         EN["cases.facts.notes"].format(n=1))
 
 
+def test_a_note_being_written_survives_a_redraw(archive_page, archive):
+    """The case is drawn again when the item notes have arrived – by then
+    somebody may be writing."""
+    name = f"{PROJECT} with a slow start"
+    case_id = make_case(archive, name)
+    fill_case(archive, case_id, PROJECT, 2)
+    held = []
+    archive_page.route("**/api/v1/notes/keys", lambda route: held.append(route))
+    open_case(archive_page, archive, name)
+    feld = fold(archive_page, EN["cases.book"]).locator("#notiz-neu")
+    feld.press_sequentially("Handover agred")
+    for _ in range(2):
+        feld.press("ArrowLeft")
+    archive_page.evaluate("document.querySelector('#fall-kopf .meta').id = 'before'")
+    assert held
+    for route in held:
+        route.fulfill(json={"ok": True, "items": ["mail:nobody"]})
+    expect(archive_page.locator("#before")).to_have_count(0)      # drawn again
+    archive_page.keyboard.type("e")
+    expect(feld).to_have_value("Handover agreed")
+    feld.press("Enter")
+    buch = archive_page.locator("#fall-inhalt details.gruppe", has_text=EN["cases.book"]).first
+    expect(buch.locator(".notiz .text")).to_have_text("Handover agreed")
+    expect(feld).to_have_value("")
+
+
+def test_a_note_that_was_not_saved_stays_in_the_field(archive_page, archive):
+    name = f"{PROJECT} with a refused note"
+    make_case(archive, name)
+    other = f"{PROJECT} with nothing written"
+    make_case(archive, other)
+    open_case(archive_page, archive, name)
+    feld = fold(archive_page, EN["cases.book"]).locator("#notiz-neu")
+    archive_page.route("**/api/v1/cases/*/notes", lambda route: route.fulfill(
+        status=409, json={"ok": False, "error": "srv.case.closed"}))
+    feld.fill("Not lost")
+    with archive_page.expect_response("**/api/v1/cases/*/notes"):
+        feld.press("Enter")
+    # A filter takes the field away, and gives it back with what it held.
+    archive_page.locator("#fall-filter").fill("nothing like it")
+    expect(feld).to_have_count(0)
+    archive_page.locator("#fall-filter").fill("")
+    expect(feld).to_have_value("Not lost")
+    # Another case is another casebook.
+    archive_page.locator("#faelle-liste .fall", has_text=other).first.click()
+    expect(archive_page.locator("#fall-kopf")).to_contain_text(other)
+    expect(feld).to_have_value("")
+
+
 def test_a_note_on_the_item_and_a_remark_in_the_case_share_one_window(archive_page, archive):
     """One button on the row: the note belongs to the item and shows in
     Explore too, the remark belongs to this case and shows in its row."""

@@ -6056,6 +6056,7 @@ var FALL_OFFEN = null;        // the case shown in the cases tab, in full
 var FALL_ALLE = {};           // group key -> show every row of that group
 var FALL_NEU = null;          // the open case's new-hits, once asked for
 var FALL_FILTER = '';         // the filter field over the open case
+var FALL_NOTIZ = '';          // the note being written, not yet added – a redraw must not lose it
 var FALL_NUR_AUTO = false;    // the "Automatic" chip: only what an automatic search collected
 var FALL_AUF = {};            // group key -> true while its fold is open
 var FALL_AUSWAHL = {};        // key -> true, ticked rows of the open case
@@ -6881,7 +6882,7 @@ function fallWaehlen(id){
 function fallOeffnen(id){
   return api(API + '/cases/' + id).then(function(r){
     if(rtext(r)){ el('fall-inhalt').innerHTML = '<p class="hint err">' + esc(rtext(r)) + '</p>'; return; }
-    if(!FALL_OFFEN || FALL_OFFEN.id !== id){ FALL_ALLE = {}; FALL_NEU = null; FALL_AUF = {}; FALL_FILTER = ''; FALL_AUSWAHL = {};
+    if(!FALL_OFFEN || FALL_OFFEN.id !== id){ FALL_ALLE = {}; FALL_NEU = null; FALL_AUF = {}; FALL_FILTER = ''; FALL_AUSWAHL = {}; FALL_NOTIZ = '';
                                              FALL_ZEIT_EIMER = null; FALL_PERSON = null; FALL_NUR_AUTO = false;
                                              el('fall-filter').value = ''; el('fall-nur-auto-kipp').checked = false; }
     FALL_OFFEN = r.case;
@@ -7120,7 +7121,7 @@ function zeichneFallOrdner(){
     }).join('') +
     (!notizen.length && !offen ? '<p class="hint">' + esc(t('cases.book.empty')) + '</p>' : '') +
     (offen && !FALL_FILTER ? '<div class="notiz-neu"><input type="text" id="notiz-neu" placeholder="' + esc(t('cases.note.ph')) +
-             '" onkeydown="if(event.key===\'Enter\')notizHinzufuegen()"><button class="ghost klein" onclick="notizHinzufuegen()">' +
+             '" value="' + esc(FALL_NOTIZ) + '" oninput="FALL_NOTIZ=this.value" onkeydown="if(event.key===\'Enter\')notizHinzufuegen()"><button class="ghost klein" onclick="notizHinzufuegen()">' +
              esc(t('cases.note.add')) + '</button></div>' : '') +
     '</details>';
 
@@ -7187,7 +7188,12 @@ function zeichneFallOrdner(){
     (suchen.length ? '<div class="aktionen"><span class="small muted" id="fall-neu-stand"></span>' +
       '<button class="mini" id="fall-neu-knopf" onclick="fallNeuPruefen()">' + esc(t('cases.new.check')) + '</button></div>' : '') +
     '</details>';
+  // Whoever is writing a note keeps writing: the cursor goes back where it was.
+  var feld = dyn('notiz-neu');
+  var schreibt = feld && document.activeElement === feld ? [feld.selectionStart, feld.selectionEnd] : null;
   el('fall-inhalt').innerHTML = html;
+  feld = schreibt && dyn('notiz-neu');
+  if(feld){ feld.focus({preventScroll: true}); feld.setSelectionRange(schreibt[0], schreibt[1]); }
   filterStand(eintraege.filter(function(e){ return passtFilter(eintragText(e)) && passtHerkunft(e); }).length, eintraege.length);
 }
 function filterStand(n, m){
@@ -7795,7 +7801,7 @@ function fallFehler(r){
    open case (`items`, `folders/3`, `notes`), the method says what happens
    to it. Only where the page wants no more than a new id does it ask for
    the status alone (`postKnapp`). */
-function fallSchreiben(methode, pfad, body){
+function fallSchreiben(methode, pfad, body, gelungen){
   if(!FALL_OFFEN) return Promise.resolve();
   var ziel = API + '/cases/' + FALL_OFFEN.id + (pfad ? '/' + pfad : '');
   var los = methode === 'DELETE' ? entferne(ziel)
@@ -7803,6 +7809,7 @@ function fallSchreiben(methode, pfad, body){
           : post(ziel, body || {});
   return los.then(function(r){
     if(fallFehler(r)) return r;
+    if(gelungen) gelungen();        // before the redraw
     if(r.case){ FALL_OFFEN = r.case; zeichneFall(); }
     else if(FALL_OFFEN) fallOeffnen(FALL_OFFEN.id);
     ladeFaelle();
@@ -7813,7 +7820,9 @@ function notizHinzufuegen(){
   var feld = dyn('notiz-neu');
   var text = feld ? feld.value.trim() : '';
   if(!text) return;
-  fallSchreiben('POST', 'notes', {text: text});   // the redraw empties the field
+  // The redraw empties the field – unless the note was refused, or somebody
+  // went on writing meanwhile.
+  fallSchreiben('POST', 'notes', {text: text}, function(){ if(FALL_NOTIZ.trim() === text) FALL_NOTIZ = ''; });
 }
 function notizAendern(id){
   var n = (FALL_OFFEN.note_list || []).filter(function(x){ return x.id === id; })[0];
