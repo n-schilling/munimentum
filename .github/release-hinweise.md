@@ -1,14 +1,19 @@
-## New in 16.2.0
+## New in 16.2.1
 
-- **Seal a profile you are done with**: *Seal profile* under *Settings ›
-  Microsoft Access* stops it from asking Microsoft anything; the archive
-  stays searchable.
-- **Greyed, not gone**: everything that would ask Microsoft stays in its
-  place, greyed, and its tooltip names the seal; *Lift seal* opens it again.
+- **Security: scripts in exported pages**: the exports of Teams, OneNote,
+  Planner and To Do take scripts out of the HTML they save, and some
+  spellings got past that; SharePoint pages were not cleaned at all. All five
+  now share one cleaning that reads the HTML the way a browser does. In the
+  app such a page could not run a script – it is shown in a sandbox –, but a
+  file opened straight from the export folder could.
 
 ## Upgrading
 
-Nothing happens once after this update.
+Nothing happens once after this update. What is exported from now on is
+cleaned; a file already in the archive stays as it is until its source writes
+it again. To have that done for all of them, use *Force full sync* in the
+settings of Teams, OneNote, Planner, To Do and SharePoint – it reads the
+source as on its first export and takes as long.
 
 Skipping releases is fine: whatever an older release does once after an
 update, the first run does too. What changes for scripts against the
