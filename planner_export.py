@@ -54,6 +54,7 @@ from urllib.parse import unquote
 import auth
 import export_util
 import graph_client
+import html_clean
 import progress
 import versions
 import settings
@@ -365,15 +366,6 @@ def _referenzen_laden(graph, stand, ziel, task, det, marks=None):
     return lokal, neu, verdicts
 
 
-def _saeubere(html):
-    """Comment HTML straight from Exchange/Planner: keep the markup, drop
-    the executable parts – the file must open harmlessly offline."""
-    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html or "",
-                  flags=re.I | re.S)
-    html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.I | re.S)
-    return re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|\S+)", "", html)
-
-
 def _legacy_posts(graph, gruppe, thread):
     posts = _alle(graph, f"{GRAPH}/groups/{gruppe}/threads/{thread}/posts")
     out = []
@@ -382,8 +374,8 @@ def _legacy_posts(graph, gruppe, thread):
         out.append({"art": "legacy", "wer": str(wer.get("name")
                                                 or wer.get("address") or "?"),
                     "wann": p.get("receivedDateTime") or "",
-                    "html": _saeubere(((p.get("body") or {}).get("content"))
-                                      or "")})
+                    "html": html_clean.clean((p.get("body") or {}).get("content"),
+                                             drop_style=True)})
     return out
 
 
@@ -437,7 +429,7 @@ def _neue_kommentare(graph, task_id, vorab=None):
                     "wer": ((m.get("createdBy") or {}).get("user")
                             or {}).get("id") or "?",
                     "wann": m.get("createdDateTime") or "",
-                    "html": _saeubere(m.get("content") or "")})
+                    "html": html_clean.clean(m.get("content"), drop_style=True)})
     return out
 
 

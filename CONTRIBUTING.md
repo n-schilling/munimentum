@@ -115,7 +115,9 @@ profile's database, never files in an export folder; `item_notes.py` keeps the k
 hand – staged in the profile, moved into `uploads_export/` by a run step,
 read by the mailbox's readers under the root `uploads`. `pdf_export.py` sets a
 mail, an appointment or a contact as a PDF to hand on (reportlab, with the
-two DejaVu fonts in `fonts/` embedded – their licence lies beside them). `mcp_server.py` is
+two DejaVu fonts in `fonts/` embedded – their licence lies beside them). `html_clean.py`
+takes what could execute out of the HTML other people wrote, before an export
+writes it to a file. `mcp_server.py` is
 the MCP server; the app's search calls its tools in-process, so what leaves
 over MCP passes `_tool()`, which keeps the answer compact, brief and within a
 budget. Its prompts and case resources sit beside the tools, and the three

@@ -102,6 +102,7 @@ import completeness
 import folders
 import state_db
 import graph_client
+import html_clean
 import i18n
 import settings
 import progress
@@ -530,14 +531,6 @@ def strip_tags(s):
     return re.sub(r"<[^>]+>", "", s or "").strip()
 
 
-def clean_html(s):
-    s = s or ""
-    s = re.sub(r"<script\b[^>]*>.*?</script>", "", s, flags=re.I | re.S)
-    s = re.sub(r'\son\w+\s*=\s*"[^"]*"', "", s, flags=re.I)
-    s = re.sub(r"\son\w+\s*=\s*'[^']*'", "", s, flags=re.I)
-    return s
-
-
 HOSTED_RE = re.compile(
     r'https://graph\.microsoft\.com/(?:v1\.0|beta)/[^\s"\'<>]*?hostedContents/[^\s"\'<>]+?/\$value'
 )
@@ -653,7 +646,7 @@ def _body_html(body):
     """A stored body as HTML – cleaned markup, or escaped text."""
     body = body or {}
     if (body.get("contentType") or "text") == "html":
-        return clean_html(body.get("content", ""))
+        return html_clean.clean(body.get("content", ""))
     return f'<div class="text">{html_lib.escape(body.get("content", ""))}</div>'
 
 
@@ -713,7 +706,7 @@ def render_message(msg, is_reply=False, img_counter=None, lokal=None):
     if msg.get("deletedDateTime") and not (body.get("content") or "").strip():
         body_html = f"<em>{html_lib.escape(_text('export.teams.deleted_empty'))}</em>"
     elif (body.get("contentType") or "text") == "html":
-        body_html = clean_html(body.get("content", ""))
+        body_html = html_clean.clean(body.get("content", ""))
         if EMBED_IMAGES:
             body_html = embed_hosted_images(body_html, img_counter)
     else:

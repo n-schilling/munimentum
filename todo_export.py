@@ -48,6 +48,7 @@ import export_util
 import completeness
 import folders
 import graph_client
+import html_clean
 import progress
 import versions
 import settings
@@ -299,15 +300,6 @@ document.querySelectorAll('.lanes a').forEach(function(chip){
 </script>"""
 
 
-def _saeubere(html):
-    """Note HTML straight from Exchange: keep the markup, drop the
-    executable parts – the file must open harmlessly offline."""
-    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html or "",
-                  flags=re.I | re.S)
-    html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.I | re.S)
-    return re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|\S+)", "", html)
-
-
 def _datum(feld):
     """A To Do date – {"dateTime": …, "timeZone": …} – as its day."""
     return str((feld or {}).get("dateTime") or "")[:10]
@@ -357,7 +349,8 @@ def _task_html(eintrag, weg=False):
     inhalt = str(body.get("content") or "").strip()
     if inhalt:
         if (body.get("contentType") or "text") == "html":
-            teile.append('<div class="notiz html">' + _saeubere(inhalt) + "</div>")
+            teile.append('<div class="notiz html">' + html_clean.clean(inhalt, drop_style=True)
+                         + "</div>")
         else:
             teile.append('<div class="notiz">' + html_lib.escape(inhalt) + "</div>")
     schritte = t.get("checklistItems") or []

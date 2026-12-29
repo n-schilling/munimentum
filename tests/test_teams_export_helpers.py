@@ -41,15 +41,6 @@ def test_strip_tags():
     assert te.strip_tags(None) == ""
 
 
-def test_clean_html_removes_scripts_and_event_handlers():
-    s = '<div onclick="evil()" onmouseover=\'evil()\'>ok</div><script>alert(1)</script>'
-    out = te.clean_html(s)
-    assert "script" not in out
-    assert "onclick" not in out
-    assert "onmouseover" not in out
-    assert ">ok</div>" in out
-
-
 def test_default_categories():
     options = [("1on1", "a"), ("group", "b"), ("meeting", "c"), ("channels", "d")]
     assert te.default_categories(options) == {"1on1", "group", "meeting"}

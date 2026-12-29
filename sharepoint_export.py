@@ -84,6 +84,7 @@ except ImportError:
 
 import drive_mirror
 import graph_client
+import html_clean
 import state_db
 from drive_mirror import Selection, safe
 
@@ -931,7 +932,7 @@ def resolve_page_sites(graph, urls):
 
 def _webpart_html(wp):
     if str(wp.get("@odata.type", "")).endswith("textWebPart"):
-        return wp.get("innerHtml") or ""
+        return html_clean.clean(wp.get("innerHtml"))
     daten = wp.get("data") or {}
     quellen = [q.get("value") for q in
                ((daten.get("serverProcessedContent") or {})
@@ -949,7 +950,7 @@ def _webpart_html(wp):
 def render_page(seite, layout):
     """One standalone HTML file per page – content over fidelity.
 
-    Text web parts keep their HTML; everything else (lists, embeds, quick
+    Text web parts keep their HTML, less what could execute; everything else (lists, embeds, quick
     links) becomes a named placeholder, the same stance the Teams export
     takes with unloadable images. The file opens offline and indexes well."""
     teile = []

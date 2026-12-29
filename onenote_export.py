@@ -65,6 +65,7 @@ import export_util
 import completeness
 import folders
 import graph_client
+import html_clean
 import progress
 import versions
 import settings
@@ -624,14 +625,6 @@ def ressourcen_offline(html, res):
     return html
 
 
-def _saeubere(html):
-    """Keep the markup, drop what could execute – the file must open
-    harmlessly offline."""
-    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html or "",
-                  flags=re.I | re.S)
-    return re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|\S+)", "", html)
-
-
 def _kopfzeile(nb, gruppen, section, page, weg=None):
     pfad = " › ".join(html_lib.escape(s) for s in
                       [nb["titel"], *gruppen, section["titel"]])
@@ -651,7 +644,7 @@ def _kopfzeile(nb, gruppen, section, page, weg=None):
 def seite_html(roh, kopf):
     """The page as Graph renders it, style and header added – wrapped
     should the content arrive without a document frame."""
-    roh = _saeubere(roh)
+    roh = html_clean.clean(roh)
     if re.search(r"<body\b", roh, re.I):
         roh = re.sub(r"</head>", f"<style>{_STIL}</style></head>", roh,
                      count=1, flags=re.I)
